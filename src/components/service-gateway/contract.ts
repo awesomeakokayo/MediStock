@@ -224,6 +224,7 @@ export interface MovementRow {
   supplierName?: string;
   purchaseReference?: string;
   unitCost?: number;
+  reason?: string;
   createdByLabel?: string;
 }
 
