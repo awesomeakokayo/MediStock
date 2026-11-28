@@ -249,7 +249,7 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
           {(kind === "ISSUE" || kind === "RETURN") && (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <LocationPicker label={kind === "RETURN" ? "Return from" : "Issue from"} value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
+                <LocationPicker label={kind === "RETURN" ? "Return from" : "Issue from"} value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} filter={kind === "RETURN" ? (t) => t === "WARD" || t === "DEPARTMENT" || t === "PHARMACY" || t === "LAB" : undefined} />
                 <LocationPicker label={kind === "RETURN" ? "Return to store" : "To department"} value={form.destinationId} onChange={set("destinationId")} locations={locations} error={errors.destinationId} filter={kind === "RETURN" ? (t) => t === "CENTRAL_STORE" : (t) => t === "WARD" || t === "DEPARTMENT" || t === "PHARMACY" || t === "LAB"} />
               </div>
               <BatchPicker form={form} set={set} product={product} detailState={detail.status} error={errors.batchId} />
@@ -496,7 +496,7 @@ function PreviewTable({ preview, kind, unit }: { preview: MovementPreview; kind:
             </tr>
           ))}
           <tr className="border-t border-line bg-canvas font-semibold">
-            <td className="px-3 py-2">Whole facility{kind === "ISSUE" ? " (unchanged by an issue)" : ""}</td>
+            <td className="px-3 py-2">Whole facility{kind === "ISSUE" || kind === "RETURN" ? " (unchanged by this internal movement)" : ""}</td>
             <td className="px-3 py-2 text-right">{preview.facilityUsableBefore} {unit}</td>
             <td className="px-3 py-2 text-right">{preview.facilityUsableAfter} {unit}</td>
           </tr>
