@@ -105,7 +105,7 @@ export function kindOfMovement(type: StockMovementType): RecordKind | null {
   if (type === "RECEIPT") return "RECEIPT";
   if (type === "INTERNAL_TRANSFER_IN" || type === "INTERNAL_TRANSFER_OUT") return "ISSUE";
   if (type === "CONSUMPTION" || type === "PHARMACY_SALE") return "CONSUMPTION";
-  if (type === "RETURN_TO_STORE") return "RETURN";
+  if (type === "RETURN_FROM_DEPARTMENT" || type === "RETURN_TO_STORE") return "RETURN";
   if (type === "WASTAGE" || type === "EXPIRY") return "WASTE";
   if (type === "ADJUSTMENT_IN" || type === "ADJUSTMENT_OUT") return "ADJUSTMENT";
   return null;
