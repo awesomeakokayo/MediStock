@@ -1,4 +1,4 @@
-# CAREGRID — ENGINEERING PRODUCT REQUIREMENTS DOCUMENT
+# CAREGRID â€” ENGINEERING PRODUCT REQUIREMENTS DOCUMENT
 
 **Product:** CareGrid  
 **Document type:** Engineering PRD / implementation specification  
@@ -8,16 +8,16 @@
 **Date:** 27 November 2026  
 **Primary implementation target:** Interactive local-first web frontend; no production backend in this phase
 
-> **Revision 1.2 (27 November 2026) — what changed from 1.1**
+> **Revision 1.2 (27 November 2026) â€” what changed from 1.1**
 >
 > - **Evidence base:** the problem statement is now tied to the hackathon dataset and the analytical report (new subsection in Section 0). The report is the primary submission document; this PRD must stay consistent with it.
 > - **Seed data:** the simulated demand surge follows the shape of the dataset's respiratory-illness index, labelled as an assumption (Section 17.2).
 > - **Resource match:** reframed as surplus-supply coordination. The data analysis found no overloaded-next-to-spare regions within countries, so it must not be pitched as a fix for the ICU surge (Sections 7.7 and 31).
-> - **Submission:** deliverables, deadline and report-consistency checks added to Sections 31–33.
+> - **Submission:** deliverables, deadline and report-consistency checks added to Sections 31â€“33.
 
-> **Revision 1.1 (27 November 2026) — what changed from 1.0**
+> **Revision 1.1 (27 November 2026) â€” what changed from 1.0**
 >
-> - **Design:** the generic evergreen/teal tokens are replaced by a palette adapted from the project lead's reference swatches (Sections 10.2–10.4, Appendix A).
+> - **Design:** the generic evergreen/teal tokens are replaced by a palette adapted from the project lead's reference swatches (Sections 10.2â€“10.4, Appendix A).
 > - **UX:** new responsive specification for mobile, tablet and desktop (Section 10.8). Receive / issue / consume / return / waste / adjust are now one responsive **Record** drawer instead of separate pages (Section 9.2).
 > - **Team:** two-track ownership and contract rules so two people can build in parallel without collisions (Section 0).
 > - **Engineering:** client-only data-layer notes (8.1); ledger clarifications for opening stock, expiry, the batch/location model and double-submit protection (14.2.1); `StockBatch` no longer carries a location; demo clock added (16.4).
@@ -52,8 +52,8 @@ Two contributors work in the same repository at the same time. Ownership is **by
 
 | Track | Owner | Owns | Must not edit |
 |---|---|---|---|
-| **A — Foundation and logic** | Technical lead | `src/domain/`, `src/services/`, `src/repositories/`, `src/lib/`, `src/data/seed/`, `src/tests/`, this PRD | Styling, page layouts, `src/components/` |
-| **B — Interface and design** | Frontend / design teammate (using an AI coding tool) | `src/app/`, `src/components/`, `src/styles/`, `src/features/*/components/` | `src/domain/`, `src/services/`, `src/repositories/`, `src/data/seed/` |
+| **A â€” Foundation and logic** | Technical lead | `src/domain/`, `src/services/`, `src/repositories/`, `src/lib/`, `src/data/seed/`, `src/tests/`, this PRD | Styling, page layouts, `src/components/` |
+| **B â€” Interface and design** | Frontend / design teammate (using an AI coding tool) | `src/app/`, `src/components/`, `src/styles/`, `src/features/*/components/` | `src/domain/`, `src/services/`, `src/repositories/`, `src/data/seed/` |
 
 **The contract between the tracks is: the TypeScript types (Section 13), the service signatures (Section 15.3) and the seed data (Section 17).** Rules:
 
@@ -71,7 +71,7 @@ Two contributors work in the same repository at the same time. Ownership is **by
 
 CareGrid's problem statement comes from the hackathon dataset, not from assumption. The analytical report (`docs/report/`) shows how. This PRD must stay consistent with it.
 
-**What the data showed** (simulated dataset: 32 countries, 212 regions, 2018–2024):
+**What the data showed** (simulated dataset: 32 countries, 212 regions, 2018â€“2024):
 
 | # | Finding | Product implication |
 |---|---|---|
@@ -96,7 +96,7 @@ CareGrid's problem statement comes from the hackathon dataset, not from assumpti
 
 ---
 
-# PART I — PRODUCT DEFINITION
+# PART I â€” PRODUCT DEFINITION
 
 ## 1. Product Summary
 
@@ -177,7 +177,7 @@ Do not build or imply that the demo includes:
 
 ---
 
-# PART II — USERS, WORKFLOWS AND SCOPE
+# PART II â€” USERS, WORKFLOWS AND SCOPE
 
 ## 6. User Roles and Permissions Model
 
@@ -266,7 +266,7 @@ Equipment is a reusable asset and must not be included in medicine consumption c
 
 ---
 
-# PART III — INFORMATION ARCHITECTURE AND UX
+# PART III â€” INFORMATION ARCHITECTURE AND UX
 
 ## 8. Recommended Frontend Stack
 
@@ -381,18 +381,18 @@ Use **semantic tokens**, never raw hex values in components. Full CSS variables 
 
 | Token | Value | Usage | Contrast |
 |---|---|---|---|
-| `--cg-bg` | `#F3F9F9` | App background | — |
-| `--cg-surface` | `#FFFFFF` | Cards, panels, tables, drawers | — |
+| `--cg-bg` | `#F3F9F9` | App background | â€” |
+| `--cg-surface` | `#FFFFFF` | Cards, panels, tables, drawers | â€” |
 | `--cg-tint` | `#D8F0F0` | Selected row, active filter chip | Ink on tint 17.4:1 |
-| `--cg-hover` | `#EAF5F5` | Row and item hover | — |
+| `--cg-hover` | `#EAF5F5` | Row and item hover | â€” |
 | `--cg-text` | `#000018` | Titles and body | 20.7:1 |
 | `--cg-text-secondary` | `#44586C` | Helper text, metadata, placeholders | 7.4:1 (6.9:1 on bg) |
 | `--cg-border` | `#C9DADA` | Dividers, card edges (decorative only) | 1.5:1 |
 | `--cg-border-strong` | `#7D93A6` | Input, select and button outlines | 3.2:1 |
 | `--cg-primary` | `#3A5269` | Primary buttons, links, active controls | White on it 8.1:1 |
 | `--cg-primary-hover` | `#2A3D50` | Primary hover / pressed | White on it 11.2:1 |
-| `--cg-primary-tint` | `#E4ECF3` | Info background, subtle primary fills | — |
-| `--cg-sidebar-bg` | `#000018` | Sidebar and mobile "More" sheet header | — |
+| `--cg-primary-tint` | `#E4ECF3` | Info background, subtle primary fills | â€” |
+| `--cg-sidebar-bg` | `#000018` | Sidebar and mobile "More" sheet header | â€” |
 | `--cg-sidebar-text` | `#D8F0F0` | Sidebar labels | 17.4:1 on ink |
 | `--cg-sidebar-muted` | `#A9C2C8` | Inactive items, section labels | 11.1:1 on ink |
 | `--cg-cyan` | `#90E0F0` | Active nav marker, focus ring on dark, logo accent. **Dark surfaces only.** | 13.9:1 on ink |
@@ -445,7 +445,7 @@ The persistent **Demo data** pill uses the rose-tinted demo tokens (not a status
 - **Tabular numerals** (`font-variant-numeric: tabular-nums`) for quantities, percentages, dates and currency.
 - **Spacing:** 4px base unit. Radius: 6px controls, 8px cards, 12px drawers and sheets, full radius for pills.
 - **Depth:** prefer 1px borders over shadows. One soft shadow allowed for drawers, menus and the bottom tab bar.
-- **Motion:** 150–200ms transitions for drawers, sheets and hover. No decorative animation. Respect `prefers-reduced-motion`.
+- **Motion:** 150â€“200ms transitions for drawers, sheets and hover. No decorative animation. Respect `prefers-reduced-motion`.
 - Data tables may be information-dense but must remain readable at 1280px wide.
 
 ### 10.6 Component standards
@@ -480,22 +480,22 @@ Create reusable components for:
 - Show success feedback after a completed transaction.
 - Prevent double-submit of stock movements (disable the button on submit and use the transaction ID guard in Section 14.2.1).
 - Provide empty, loading, error and offline/local states.
-- Touch targets are at least 44×44px on mobile and tablet.
+- Touch targets are at least 44Ã—44px on mobile and tablet.
 - Nothing essential is available only on hover; tooltips are supplements.
 - Layouts survive 200% browser zoom without losing content or functionality.
 - Text and control contrast follow Sections 10.3 and 10.4 (WCAG AA).
 
 ### 10.8 Responsive behaviour: mobile, tablet and desktop
 
-**Priority.** The judging surface is a laptop or projector, so **desktop is the primary design target**. Mobile must be fully usable for the core workflows listed as Tier A below, and gracefully simplified for Tier B. Tablet landscape (≥1024px) is treated as desktop.
+**Priority.** The judging surface is a laptop or projector, so **desktop is the primary design target**. Mobile must be fully usable for the core workflows listed as Tier A below, and gracefully simplified for Tier B. Tablet landscape (â‰¥1024px) is treated as desktop.
 
 **Breakpoints and test sizes**
 
 | Class | Width | Test at | Page padding | Grid |
 |---|---|---|---|---|
-| Mobile | 0–639px | 390×844 and 360×800 | 16px | 1 column |
-| Tablet | 640–1023px | 768×1024 | 24px | 8 columns |
-| Desktop | ≥1024px | 1280×800, 1440×900, 1920×1080 | 32px (max content width 1440px, centered) | 12 columns, 24px gutters |
+| Mobile | 0â€“639px | 390Ã—844 and 360Ã—800 | 16px | 1 column |
+| Tablet | 640â€“1023px | 768Ã—1024 | 24px | 8 columns |
+| Desktop | â‰¥1024px | 1280Ã—800, 1440Ã—900, 1920Ã—1080 | 32px (max content width 1440px, centered) | 12 columns, 24px gutters |
 
 **Mobile Tier A (must be fully usable):** Overview, Inventory and Product detail, Record flows (receive, consume), Recommendations.
 **Mobile Tier B (simplified is acceptable; still no broken layout or horizontal page scroll):** Stock movements, Equipment, Analytics, Resource network, Settings / Data.
@@ -506,7 +506,7 @@ Create reusable components for:
 |---|---|---|---|
 | Navigation | Bottom tab bar, 64px: **Overview, Inventory, Record (+, centered), Recommendations, More**. "More" opens a sheet with Movements, Equipment, Analytics, Resource network, Settings / Data. | Collapsed icon rail, 72px, labels on tap (expands as an overlay). | Persistent sidebar, 248px, collapsible to 72px. |
 | Top bar | 56px. Logo mark, facility pill (tap opens a bottom sheet), search icon, overflow (notifications, role, profile). | 64px. Facility dropdown, search (icon that expands), notifications, role, profile. | 64px. Logo aligned to sidebar, facility dropdown, full search field, notifications, role selector, profile. |
-| Demo indicator | Sticky 28px strip under the top bar: "Demo data · saved in this browser only". Not dismissible. | "Demo data" pill in the top bar. | "Demo data" pill in the top bar, full notice in Settings / Data. |
+| Demo indicator | Sticky 28px strip under the top bar: "Demo data Â· saved in this browser only". Not dismissible. | "Demo data" pill in the top bar. | "Demo data" pill in the top bar, full notice in Settings / Data. |
 | Record action | Center tab opens a full-height bottom sheet. | Header button opens a 420px right drawer. | Header button opens a 480px right drawer. |
 | Page header | Title and one primary action. Date range and filters move into a filter sheet. | Title, description, date range, primary action in one row. | Title, description, date range, primary action in one row. |
 
@@ -522,13 +522,13 @@ Create reusable components for:
 | Detail pages | Stacked, with tabs: Overview, Batches, History | Two columns where it fits | Two columns: details (8 cols), timeline (4 cols) |
 | Filters | Opened from a "Filter" button into a bottom sheet; active filters shown as chips | Inline toolbar | Inline toolbar |
 
-**Row card (mobile replacement for a table row).** Shows the primary name, the status badge, and 2–3 key fields (usable quantity with unit, expiry date, location). Tapping opens the detail. Essential data is never hidden: **name, usable quantity with unit, and status are always visible.** Row height at least 56px.
+**Row card (mobile replacement for a table row).** Shows the primary name, the status badge, and 2â€“3 key fields (usable quantity with unit, expiry date, location). Tapping opens the detail. Essential data is never hidden: **name, usable quantity with unit, and status are always visible.** Row height at least 56px.
 
 **Per-screen behaviour**
 
-| Screen | Mobile (<640) | Tablet (640–1023) | Desktop (≥1024) |
+| Screen | Mobile (<640) | Tablet (640â€“1023) | Desktop (â‰¥1024) |
 |---|---|---|---|
-| Overview | Facility name, then summary cards 2×2, attention list first, trend chart, recent movements as row cards. Category breakdown collapsed under the chart. | Cards 2×2, attention list and chart side by side, movements below. | Cards 4-up, attention list and trend chart side by side, category breakdown and recent movements below, optional network card. |
+| Overview | Facility name, then summary cards 2Ã—2, attention list first, trend chart, recent movements as row cards. Category breakdown collapsed under the chart. | Cards 2Ã—2, attention list and chart side by side, movements below. | Cards 4-up, attention list and trend chart side by side, category breakdown and recent movements below, optional network card. |
 | Inventory | Search on top, filter sheet, product row cards. Floating "Receive" shortcut opens the Record sheet. | Table with sticky first column, toolbar inline. | Full table with column sort, filters, add product, receive stock. |
 | Product detail | Header (name, status, usable total) then tabs: Overview, Batches, History. Batch rows as stacked rows with expiry badge. | Two columns. | Two columns: batches and stock by location left, movement timeline right. |
 | Stock movements | Row cards grouped by day; filter sheet. | Scrollable table. | Full table, detail in a side panel. |
@@ -536,7 +536,7 @@ Create reusable components for:
 | Equipment | Row cards with condition and status badges; detail in a sheet. | Table. | Table with detail drawer. |
 | Analytics | Filters in a sheet; charts stacked full width; "Export" hidden (P1). | Charts in a 2-column grid; table below. | 2-column chart grid, event-type labels visible, CSV export. |
 | Recommendations | Stacked cards. Recommended quantity and action are visible; the formula inputs sit in an expandable "Why this?" section. | 2-up cards, rationale expanded. | 2-up cards, rationale **expanded by default** so the formula is visible during the demo. |
-| Resource network | Match card stacked: sender, then receiver, then a vertical approval stepper and the "Simulated" label. | Horizontal sender → receiver layout. | Horizontal sender → receiver, horizontal approval stepper, rationale and limitations beside it. |
+| Resource network | Match card stacked: sender, then receiver, then a vertical approval stepper and the "Simulated" label. | Horizontal sender â†’ receiver layout. | Horizontal sender â†’ receiver, horizontal approval stepper, rationale and limitations beside it. |
 | Settings / Data | Single column list: reset, export, import, demo date. Reset uses a bottom-sheet confirmation. | Single column. | Single column, max width 720px. |
 
 **Responsive rules for implementers**
@@ -550,7 +550,7 @@ Create reusable components for:
 
 ---
 
-# PART IV — FUNCTIONAL REQUIREMENTS
+# PART IV â€” FUNCTIONAL REQUIREMENTS
 
 ## 11. Functional Requirements and Acceptance Criteria
 
@@ -726,7 +726,7 @@ Priority labels:
 
 ---
 
-# PART V — DOMAIN MODEL AND BUSINESS RULES
+# PART V â€” DOMAIN MODEL AND BUSINESS RULES
 
 ## 12. Domain Concepts
 
@@ -759,16 +759,16 @@ Stock balance is derived from immutable movement events. Do not silently overwri
 
 Suggested movement types:
 
-- `RECEIPT` — positive quantity into a location.
-- `INTERNAL_TRANSFER_OUT` — negative quantity from a source location.
-- `INTERNAL_TRANSFER_IN` — positive quantity into a destination location.
-- `CONSUMPTION` — quantity consumed from a location.
-- `PHARMACY_SALE` — quantity sold / dispensed from a pharmacy location.
-- `RETURN_TO_STORE` — quantity returned to a location after usability checks.
-- `WASTAGE` — quantity removed as damaged, spilled, contaminated or otherwise unusable.
-- `EXPIRY` — quantity removed because it is expired.
-- `ADJUSTMENT_IN` / `ADJUSTMENT_OUT` — stock-count correction with reason.
-- `EXTERNAL_TRANSFER_OUT` / `EXTERNAL_TRANSFER_IN` — future inter-facility transfer legs.
+- `RECEIPT` â€” positive quantity into a location.
+- `INTERNAL_TRANSFER_OUT` â€” negative quantity from a source location.
+- `INTERNAL_TRANSFER_IN` â€” positive quantity into a destination location.
+- `CONSUMPTION` â€” quantity consumed from a location.
+- `PHARMACY_SALE` â€” quantity sold / dispensed from a pharmacy location.
+- `RETURN_TO_STORE` â€” quantity returned to a location after usability checks.
+- `WASTAGE` â€” quantity removed as damaged, spilled, contaminated or otherwise unusable.
+- `EXPIRY` â€” quantity removed because it is expired.
+- `ADJUSTMENT_IN` / `ADJUSTMENT_OUT` â€” stock-count correction with reason.
+- `EXTERNAL_TRANSFER_OUT` / `EXTERNAL_TRANSFER_IN` â€” future inter-facility transfer legs.
 
 A transfer is one logical transaction with linked movement legs. The same quantity must never be counted as both an internal transfer and consumption.
 
@@ -1041,7 +1041,7 @@ Inputs:
 
 Suggested calculation:
 
-`targetStock = averageDailyConsumption × (leadTimeDays + reviewPeriodDays) + safetyStock`
+`targetStock = averageDailyConsumption Ã— (leadTimeDays + reviewPeriodDays) + safetyStock`
 
 `recommendedOrderQty = max(0, targetStock - usableStock - confirmedIncomingQty)`
 
@@ -1053,7 +1053,7 @@ Flag batches as:
 
 - **Expired:** expiry date is before the active date.
 - **Expiring soon:** within a configurable warning window (e.g. 30 days in the demo).
-- **Monitor:** within a longer configurable window (e.g. 60–90 days) and with a positive quantity.
+- **Monitor:** within a longer configurable window (e.g. 60â€“90 days) and with a positive quantity.
 
 These windows are demo defaults and must be configurable later. Do not recommend redistribution merely because a batch is expiring; first check demand, remaining shelf life, regulation, storage and transport time.
 
@@ -1066,7 +1066,7 @@ These windows are demo defaults and must be configurable later. Do not recommend
 
 ---
 
-# PART VI — LOCAL-FIRST FRONTEND ARCHITECTURE
+# PART VI â€” LOCAL-FIRST FRONTEND ARCHITECTURE
 
 ## 15. Architecture Overview
 
@@ -1234,15 +1234,15 @@ If implemented:
 
 ---
 
-# PART VII — DATA MODEL AND SEED SCENARIO
+# PART VII â€” DATA MODEL AND SEED SCENARIO
 
 ## 17. Minimum Demo Data Set
 
 Use three fictional facilities to make the network story visible:
 
-1. **Riverside General Hospital** — hospital with high outpatient usage and a shortage risk for selected consumables.
-2. **Hillview Community Hospital** — hospital with eligible surplus of one compatible product and a different demand profile.
-3. **Northstar Community Pharmacy** — pharmacy with retail sales and medicine demand trends.
+1. **Riverside General Hospital** â€” hospital with high outpatient usage and a shortage risk for selected consumables.
+2. **Hillview Community Hospital** â€” hospital with eligible surplus of one compatible product and a different demand profile.
+3. **Northstar Community Pharmacy** â€” pharmacy with retail sales and medicine demand trends.
 
 The names are fictional and must be labelled as demo data.
 
@@ -1287,7 +1287,7 @@ Before presenting:
 
 ---
 
-# PART VIII — ANALYTICS, FORECASTING AND AI
+# PART VIII â€” ANALYTICS, FORECASTING AND AI
 
 ## 18. Analytics Definitions
 
@@ -1365,7 +1365,7 @@ Before enabling real transfers, product-specific rules must determine whether tr
 
 ---
 
-# PART IX — FUTURE BACKEND CONTRACT AND INTEGRATION BOUNDARY
+# PART IX â€” FUTURE BACKEND CONTRACT AND INTEGRATION BOUNDARY
 
 ## 21. Backend Architecture (Future; Not for Current Demo)
 
@@ -1422,7 +1422,7 @@ Product matching must use reliable identifiers and human review. Similar product
 
 ---
 
-# PART X — PRIVACY, SAFETY AND SECURITY
+# PART X â€” PRIVACY, SAFETY AND SECURITY
 
 ## 24. Privacy Requirements
 
@@ -1471,7 +1471,7 @@ Product matching must use reliable identifiers and human review. Similar product
 
 ---
 
-# PART XI — TESTING AND QUALITY
+# PART XI â€” TESTING AND QUALITY
 
 ## 27. Required Tests
 
@@ -1530,23 +1530,23 @@ For production, further performance, availability, backup, disaster recovery and
 
 ---
 
-# PART XII — 48-HOUR IMPLEMENTATION PLAN
+# PART XII â€” 48-HOUR IMPLEMENTATION PLAN
 
 ## 29. Recommended Build Sequence
 
 ### Parallel tracks (hour 0 = start of the hackathon)
 
-| Window | Track A — Foundation and logic | Track B — Interface and design |
+| Window | Track A â€” Foundation and logic | Track B â€” Interface and design |
 |---|---|---|
-| Hours 0–3 | Types, service interfaces with **stub implementations**, seed fixtures | Tokens into global styles (Appendix A), responsive app shell, base components |
-| Hours 3–12 | IndexedDB adapter, ledger, seed and reset, demo clock | Overview, Inventory list and detail, Record drawer against the stubs |
-| Hours 12–28 | Movements, analytics, recommendation calculations, domain tests | Movements, Analytics, Recommendations, Equipment screens |
-| Hours 28–40 | Resource-match logic, reconciliation checks, swap remaining stubs for real services | Resource network screen, empty and error states, responsive pass at 390 / 768 / 1280 |
-| Hours 40–48 | **Feature freeze.** Bug fixes only. Reset-and-run rehearsals (at least twice) on the presenting laptop and one phone. | Same |
+| Hours 0â€“3 | Types, service interfaces with **stub implementations**, seed fixtures | Tokens into global styles (Appendix A), responsive app shell, base components |
+| Hours 3â€“12 | IndexedDB adapter, ledger, seed and reset, demo clock | Overview, Inventory list and detail, Record drawer against the stubs |
+| Hours 12â€“28 | Movements, analytics, recommendation calculations, domain tests | Movements, Analytics, Recommendations, Equipment screens |
+| Hours 28â€“40 | Resource-match logic, reconciliation checks, swap remaining stubs for real services | Resource network screen, empty and error states, responsive pass at 390 / 768 / 1280 |
+| Hours 40â€“48 | **Feature freeze.** Bug fixes only. Reset-and-run rehearsals (at least twice) on the presenting laptop and one phone. | Same |
 
 Integrate and run the demo path every ~6 hours. The workstreams below describe *what* is built; the table above says *who* and *when*.
 
-### Workstream 0 — Repository and product setup
+### Workstream 0 â€” Repository and product setup
 
 - Inspect repository and document the actual stack.
 - Create the application shell and route structure.
@@ -1555,7 +1555,7 @@ Integrate and run the demo path every ~6 hours. The workstreams below describe *
 
 **Exit:** App runs locally; navigation and base layout are stable.
 
-### Workstream 1 — Data model and persistence
+### Workstream 1 â€” Data model and persistence
 
 - Define domain types and enums.
 - Define repository interfaces.
@@ -1565,7 +1565,7 @@ Integrate and run the demo path every ~6 hours. The workstreams below describe *
 
 **Exit:** Seed data loads once, persists after refresh and can be reset.
 
-### Workstream 2 — Inventory and purchasing
+### Workstream 2 â€” Inventory and purchasing
 
 - Product catalogue and product form.
 - Inventory list and detail.
@@ -1575,7 +1575,7 @@ Integrate and run the demo path every ~6 hours. The workstreams below describe *
 
 **Exit:** A user can create a product, receive a quantity and see the exact balance and receipt history.
 
-### Workstream 3 — Movements and equipment
+### Workstream 3 â€” Movements and equipment
 
 - Internal issue / transfer.
 - Actual consumption.
@@ -1584,7 +1584,7 @@ Integrate and run the demo path every ~6 hours. The workstreams below describe *
 
 **Exit:** User can demonstrate stock movement without double-counting and can view an equipment register.
 
-### Workstream 4 — Analytics and recommendations
+### Workstream 4 â€” Analytics and recommendations
 
 - Dashboard summary cards.
 - Consumption trend and top product ranking.
@@ -1594,7 +1594,7 @@ Integrate and run the demo path every ~6 hours. The workstreams below describe *
 
 **Exit:** Analytics change when data changes; recommendation reasoning is visible.
 
-### Workstream 5 — Resource network and presentation polish
+### Workstream 5 â€” Resource network and presentation polish
 
 - Three-facility demo switcher.
 - Surplus / shortage match card.
@@ -1621,7 +1621,7 @@ Do not sacrifice data correctness to add more pages. A smaller application with 
 
 ---
 
-# PART XIII — DEMONSTRATION SCRIPT AND ACCEPTANCE
+# PART XIII â€” DEMONSTRATION SCRIPT AND ACCEPTANCE
 
 ## 31. Judge Demonstration Script
 
@@ -1654,7 +1654,7 @@ Do not sacrifice data correctness to add more pages. A smaller application with 
 - The demand surge in the seeded data is a simulation assumption adapted from the challenge dataset's curve, not a finding.
 - The resource match coordinates surplus supplies; it is not claimed as a fix for ICU or surge capacity.
 
-## 32. Definition of Done — Hackathon Frontend
+## 32. Definition of Done â€” Hackathon Frontend
 
 The demo is ready when:
 
@@ -1720,15 +1720,15 @@ Decisions to make with the product lead, without blocking the initial build:
 
 ## 35. Reference Material
 
-1. Federal Ministry of Health and Social Welfare, Nigeria. *National Health Product Supply Chain Strategy 2.0, 2026–2030.* https://www.health.gov.ng/wp-content/uploads/2026/11/National-Health-Product-Supply-Chain-Strategy-2026-2030.pdf
+1. Federal Ministry of Health and Social Welfare, Nigeria. *National Health Product Supply Chain Strategy 2.0, 2026â€“2030.* https://www.health.gov.ng/wp-content/uploads/2026/11/National-Health-Product-Supply-Chain-Strategy-2026-2030.pdf
 2. Nigeria National Bureau of Statistics. *National Health Facility Survey 2023* survey catalogue. https://microdata.nigerianstat.gov.ng/index.php/catalog/149
-3. The Guardian Nigeria. *Only 35% of sampled Nigerian health facilities have essential drugs – NBS* (December 2024). https://guardian.ng/news/only-35-of-sampled-facilities-have-essential-drugs-nbs/
+3. The Guardian Nigeria. *Only 35% of sampled Nigerian health facilities have essential drugs â€“ NBS* (December 2024). https://guardian.ng/news/only-35-of-sampled-facilities-have-essential-drugs-nbs/
 4. World Health Organization. *Health-care waste* (24 October 2024). https://www.who.int/news-room/fact-sheets/detail/health-care-waste
 5. GS1 Nigeria. *Healthcare FAQs: Traceability standards and product identification.* https://gs1ng.org/healthcare-faqs/
 
 ---
 
-# APPENDIX A — DESIGN TOKENS (CSS VARIABLES)
+# APPENDIX A â€” DESIGN TOKENS (CSS VARIABLES)
 
 Copy into the global stylesheet. Map these to the Tailwind theme (`theme.extend.colors` in v3, or `@theme` in v4) so components use semantic classes such as `bg-surface` and `text-secondary`, never raw hex values.
 
@@ -1819,7 +1819,7 @@ Copy into the global stylesheet. Map these to the Tailwind theme (`theme.extend.
 
 ---
 
-# APPENDIX B � MEDISTOCK BRAND AND UX REFERENCE
+# APPENDIX B — MEDISTOCK BRAND AND UX REFERENCE
 
 The product name is now **MediStock**. Older sections of this document may retain the original working name CareGrid; treat MediStock as the current product name in all new UI, copy, documentation and implementation work. Do not rename or redesign the established design tokens as part of this clarification.
 
@@ -1828,3 +1828,56 @@ Before implementing or redesigning any public-facing or authenticated screen, re
 The public landing page must not use the generic SaaS hero composition (copy on the left, floating dashboard on the right). Explore distinctive editorial, asymmetric, product-led and workflow storytelling compositions using the existing design system. The authenticated workspace must remain operationally clear, data-dense where needed, accessible and task-focused.
 
 The planned Python FastAPI backend is documented separately in [docs/BACKEND_IMPLEMENTATION_GUIDE.md](./docs/BACKEND_IMPLEMENTATION_GUIDE.md). That guide describes the future backend boundary and phased implementation; it does not change the current frontend-only, local-first demo boundary in this PRD.
+
+---
+
+# APPENDIX C — INTERACTIVE LOCAL DEMO IMPLEMENTATION (28 NOVEMBER 2026)
+
+This appendix records the current prototype implementation. It does not supersede the product scope or safety constraints in Parts I–III.
+
+## C.1 Runtime model
+
+The prototype now uses a browser-local service adapter at `src/components/service-gateway/local-demo-services.ts`. It implements the same typed service boundary that the future FastAPI client will implement. Persistent user-created demo records are stored in IndexedDB. The static Northgate starter scenario remains the synthetic baseline and is not a live facility connection.
+
+The service registry is selected in `src/components/service-gateway/registry.ts`. UI components continue to call service methods through `useServiceQuery` and `useServiceAction`; do not access IndexedDB directly from a screen or component.
+
+## C.2 Local workspace profile (not authentication)
+
+A user can create a local workspace profile from Settings / Data or the first-run Overview prompt. The form captures a display name, role, facility name and facility type, then creates a facility with a Central Store location. This is an on-device demo identity, not an account. There is no login, password, email verification, authentication, role enforcement, tenant isolation or cloud sync. Anyone with access to the same browser profile can view its demo records.
+
+Do not put real patient, confidential facility, supplier or staff data into this prototype.
+
+## C.3 Implemented interactive workflows
+
+- Create a local product catalogue record and then record its opening receipt.
+- Record supplier receipts with quantity, batch/lot, expiry, supplier, purchase reference and unit cost.
+- Move stock between locations without changing facility total.
+- Record explicit consumption separately from internal issues.
+- Return usable stock to a store.
+- Record wastage with a mandatory reason.
+- Record stock-count adjustments in or out with a mandatory reason; historical movements remain in the ledger.
+- Enforce positive quantities, reject over-issue, block duplicate transaction IDs and prevent selection of expired batches.
+- Register reusable equipment, update its location/condition/status and add maintenance events.
+- View analytics and planning estimates from the local demo service data.
+- Walk through a fictional resource match from proposed → under review → approved → completed simulation, or decline it. This does not dispatch or receive real stock.
+- Export/import a versioned JSON backup and reset local demo records.
+
+The implementation stores user-created records in this browser only. The prototype does not synchronise between devices or users.
+
+## C.4 AI integration roadmap
+
+**Current demo:** deterministic calculations and rules only. No external AI model is connected. Recommendations are planning estimates and require human review.
+
+**Phase 2 — Forecasting:** evaluate transparent consumption baselines and seasonal methods against historical data. Show the forecast horizon, source window, data sufficiency and error; do not imply certainty when history is sparse.
+
+**Phase 3 — AI operations assistant:** connect a model through the FastAPI backend to explain authorised operational metrics, answer inventory questions and cite the records used. The model must not invent stock values or make clinical recommendations.
+
+**Phase 4 — Network intelligence:** use verified, permitted facility data to rank eligible surplus-to-shortage opportunities. Preserve exact product, batch, expiry, quality, handling and bilateral approval checks.
+
+AI must not diagnose, prescribe, recommend treatment, place orders, dispense products or execute stock transfers.
+
+## C.5 Backend transition
+
+The FastAPI backend will replace the local service adapter behind the existing service contract. Keep domain types and UI service signatures stable where practical. The local adapter is a judging/demo mechanism, not a substitute for server-side authentication, authorisation, tenant isolation, audit, backups, privacy review or database transactions.
+
+The root route is the public product introduction. The interactive workspace starts at `/overview`.
