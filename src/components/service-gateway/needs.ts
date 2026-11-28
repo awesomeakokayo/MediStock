@@ -12,6 +12,19 @@ export interface ServiceNeed {
 }
 
 export const SERVICE_NEEDS: Record<ServiceKey, ServiceNeed> = {
+  "network.listMatches": {
+    signature: "network.listMatches(facilityId)",
+    returns: "SimulatedResourceMatch[]",
+    fields: ["senderFacility", "receiverFacility", "productCode", "quantity", "surplus/request rationale", "status", "limitations"],
+    usedBy: ["Resource network demo"],
+  },
+  "network.updateMatch": {
+    signature: "network.updateMatch(matchId, status)",
+    returns: "SimulatedResourceMatch",
+    fields: ["PROPOSED → UNDER_REVIEW → APPROVED → COMPLETED_SIMULATION", "DECLINED terminal state"],
+    usedBy: ["Resource network simulated approval flow"],
+  },
+
   "workspace.getProfile": {
     signature: "workspace.getProfile()",
     returns: "LocalWorkspaceProfile | null",
