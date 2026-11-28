@@ -219,6 +219,10 @@ export interface MovementRow {
   counterpartLocationName?: string; // the other leg of a transfer
   quantity: number; // always positive; direction comes from type
   unitOfMeasure: string;
+  batchExpiryDate?: string;
+  supplierName?: string;
+  purchaseReference?: string;
+  unitCost?: number;
   createdByLabel?: string;
 }
 
@@ -323,7 +327,7 @@ export interface LocalDataExport {
   profile: LocalWorkspaceProfile | null;
   facilities: FacilitySummary[];
   locations: LocationSummary[];
-  products: NewProductInput[];
+  products: Array<NewProductInput & { id: string; facilityId: string; createdAt: string }>;
   movements: MovementRow[];
   equipment: EquipmentAsset[];
   equipmentEvents: EquipmentEvent[];
