@@ -332,11 +332,14 @@ function previewCurrent(detail: ProductDetail, command: RecordCommand): Movement
   let totalAfter = detail.usableQuantity;
   if (!Number.isFinite(quantity) || quantity <= 0) problems.push({ field: "quantity", message: "Enter a quantity greater than zero." });
   if (detail.product.requiresBatch && command.kind !== "RECEIPT" && !("batchId" in command && command.batchId)) problems.push({ field: "batchId", message: "Choose a batch for this batch-tracked product." });
+  if (command.kind === "RECEIPT" && detail.product.requiresBatch && !command.batchNumber?.trim()) problems.push({ field: "batchNumber", message: "Enter the received batch or lot number." });
+  if (command.kind === "RECEIPT" && detail.product.requiresExpiry && !command.expiryDate) problems.push({ field: "expiryDate", message: "Enter an expiry date for this batch-tracked product." });
+  if (command.kind === "RECEIPT" && command.expiryDate && command.expiryDate < command.occurredAt) problems.push({ field: "expiryDate", message: "Expiry date cannot be earlier than the receipt date." });
   if (["RETURN", "WASTE", "ADJUSTMENT"].includes(command.kind) && "reason" in command && !command.reason.trim()) problems.push({ field: "reason", message: "Enter a reason for this movement." });
 
   if (command.kind === "RECEIPT") {
     const location = detail.locations.find((item) => item.locationId === command.locationId);
-    if (!location) problems.push({ field: "locationId", message: "Choose a valid receiving location." });
+    if (!location || location.locationType === "WARD" || location.locationType === "DEPARTMENT") problems.push({ field: "locationId", message: "Choose a store, pharmacy or laboratory receiving location." });
     addLocation(command.locationId, location?.locationName ?? command.locationId, quantity);
     totalAfter += quantity;
   } else if (command.kind === "ISSUE" || command.kind === "RETURN") {
@@ -345,6 +348,9 @@ function previewCurrent(detail: ProductDetail, command: RecordCommand): Movement
     const source = detail.locations.find((item) => item.locationId === sourceId);
     const destination = detail.locations.find((item) => item.locationId === destinationId);
     if (!source || !destination || sourceId === destinationId) problems.push({ field: "locationId", message: "Choose two different valid locations." });
+    if (command.kind === "RETURN" && source?.locationType === "CENTRAL_STORE") problems.push({ field: "sourceLocationId", message: "Choose a department or pharmacy location to return stock from." });
+    if (command.kind === "RETURN" && destination?.locationType !== "CENTRAL_STORE") problems.push({ field: "destinationLocationId", message: "Returned stock must go to a Central Store." });
+    if (command.kind === "ISSUE" && destination?.locationType === "CENTRAL_STORE") problems.push({ field: "destinationLocationId", message: "Choose a department, ward, pharmacy or laboratory as the destination." });
     const available = balance(sourceId, command.batchId);
     if (quantity > available) problems.push({ field: "quantity", message: `Only ${available} ${detail.product.unitOfMeasure} usable at ${source?.locationName ?? sourceId}.` });
     addLocation(sourceId, source?.locationName ?? sourceId, -quantity);
