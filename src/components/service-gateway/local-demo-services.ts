@@ -10,7 +10,7 @@ import type {
   AttentionItem, BatchStock, DemoClock, EquipmentAsset, EquipmentAssetInput, EquipmentEvent, FacilitySummary,
   LocalDataExport, LocalWorkspaceProfile, LocationFlows, LocationSummary, MovementPreview,
   MovementQuery, MovementRow, NewProductInput, ProductDetail, ProductStockRow, RecordCommand,
-  RunwayForecast, ServiceRegistry, StockQuery, StockState, WorkspaceSetup,
+  RunwayForecast, ServiceRegistry, SimulatedMatchStatus, SimulatedResourceMatch, StockQuery, StockState, WorkspaceSetup,
 } from "./contract";
 import { FACILITY, TODAY_ISO } from "./preview/scenario";
 import { previewRegistry } from "./preview/preview-services";
@@ -36,11 +36,12 @@ interface LocalState {
   movements: MovementRow[];
   equipment: EquipmentAsset[];
   equipmentEvents: EquipmentEvent[];
+  networkMatchStatus: SimulatedMatchStatus;
 }
 
 const EMPTY: LocalState = {
   schemaVersion: 1, profile: null, facilities: [], locations: [], products: [],
-  movements: [], equipment: [], equipmentEvents: [],
+  movements: [], equipment: [], equipmentEvents: [], networkMatchStatus: "PROPOSED",
 };
 let memoryState: LocalState = structuredClone(EMPTY);
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -378,6 +379,27 @@ function toMovementRows(command: RecordCommand, detail: ProductDetail, locations
   }];
 }
 
+const NETWORK_MATCH_ID = "northgate-gloves-surplus-001";
+const NETWORK_MATCH: Omit<SimulatedResourceMatch, "status" | "updatedAt"> = {
+  id: NETWORK_MATCH_ID,
+  productName: "Nitrile examination gloves, medium",
+  productCode: "PPE-GLV-M",
+  unitOfMeasure: "boxes",
+  quantity: 24,
+  senderFacility: "Northgate Community Hospital",
+  receiverFacility: "Lakeside Primary Care Clinic",
+  senderUsableQuantity: 86,
+  senderSurplusQuantity: 32,
+  receiverRequestedQuantity: 24,
+  batchNumber: "GLV-DEMO-2401",
+  rationale: "The sender's synthetic scenario shows 32 boxes above its locally modelled reserve, while the receiving facility has a 24-box request for the same catalogue code and unit.",
+  limitations: [
+    "Both facilities and all quantities are fictional demo records.",
+    "The product code and unit are shown as a match; a production exchange must verify product identity, batch, expiry, storage and transport eligibility.",
+    "Neither facility has connected to MediStock. This workflow does not dispatch or transfer stock.",
+  ],
+};
+
 const localRegistry: ServiceRegistry = {
   facilities: {
     listFacilities: async () => {
@@ -617,16 +639,38 @@ const localRegistry: ServiceRegistry = {
       return event;
     },
   },
+  network: {
+    listMatches: async (facilityId) => {
+      if (facilityId !== FACILITY.id) return [];
+      const state = await readState();
+      return [{ ...NETWORK_MATCH, status: state.networkMatchStatus, updatedAt: undefined }];
+    },
+    updateMatch: async (matchId, status) => {
+      if (matchId !== NETWORK_MATCH_ID) throw new Error("Simulated resource match not found.");
+      const state = await readState();
+      const allowed: Record<SimulatedMatchStatus, SimulatedMatchStatus[]> = {
+        PROPOSED: ["UNDER_REVIEW", "DECLINED"],
+        UNDER_REVIEW: ["APPROVED", "DECLINED"],
+        APPROVED: ["COMPLETED_SIMULATION"],
+        DECLINED: [],
+        COMPLETED_SIMULATION: [],
+      };
+      if (!allowed[state.networkMatchStatus].includes(status)) throw new Error(`The match cannot move from ${state.networkMatchStatus} to ${status}.`);
+      state.networkMatchStatus = status;
+      await writeState(state);
+      return { ...NETWORK_MATCH, status, updatedAt: new Date().toISOString() };
+    },
+  },
   dataManagement: {
     exportJson: async (): Promise<LocalDataExport> => {
       const state = await readState();
-      return { schemaVersion: 1, exportedAt: new Date().toISOString(), product: "MediStock", profile: state.profile, facilities: state.facilities, locations: state.locations, products: state.products, movements: state.movements, equipment: state.equipment, equipmentEvents: state.equipmentEvents };
+      return { schemaVersion: 1, exportedAt: new Date().toISOString(), product: "MediStock", profile: state.profile, facilities: state.facilities, locations: state.locations, products: state.products, movements: state.movements, equipment: state.equipment, equipmentEvents: state.equipmentEvents, networkMatchStatus: state.networkMatchStatus };
     },
     importJson: async (raw: unknown) => {
       if (!raw || typeof raw !== "object") throw new Error("Choose a MediStock JSON export.");
       const data = raw as Partial<LocalDataExport>;
       if (data.schemaVersion !== 1 || data.product !== "MediStock" || !Array.isArray(data.facilities) || !Array.isArray(data.locations) || !Array.isArray(data.products) || !Array.isArray(data.movements) || !Array.isArray(data.equipment) || !Array.isArray(data.equipmentEvents)) throw new Error("This file is not a supported MediStock export (schema version 1).");
-      const state: LocalState = { schemaVersion: 1, profile: data.profile ?? null, facilities: data.facilities, locations: data.locations, products: data.products, movements: data.movements, equipment: data.equipment, equipmentEvents: data.equipmentEvents };
+      const state: LocalState = { schemaVersion: 1, profile: data.profile ?? null, facilities: data.facilities, locations: data.locations, products: data.products, movements: data.movements, equipment: data.equipment, equipmentEvents: data.equipmentEvents, networkMatchStatus: data.networkMatchStatus ?? "PROPOSED" };
       await writeState(state);
     },
     resetDemo: async () => {
