@@ -460,10 +460,6 @@ export interface MediStockUiServices {
     listMatches(facilityId: string): Promise<SimulatedResourceMatch[]>;
     updateMatch(matchId: string, status: SimulatedMatchStatus): Promise<SimulatedResourceMatch>;
   };
-  network: {
-    listMatches(facilityId: string): Promise<SimulatedResourceMatch[]>;
-    updateMatch(matchId: string, status: SimulatedMatchStatus): Promise<SimulatedResourceMatch>;
-  };
   dataManagement: {
     exportJson(): Promise<LocalDataExport>;
     importJson(data: unknown): Promise<void>;
