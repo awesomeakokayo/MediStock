@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, ChartNoAxesCombined, CircleAlert, FlaskConical, PackageCheck, ShieldCheck, Stethoscope, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, FlaskConical, PackageCheck, ShieldCheck, Stethoscope, TrendingUp, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
 import type { ProductStockRow, RunwayForecast } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
@@ -11,7 +11,7 @@ import { PageHeader, Section } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDay } from "@/components/ui/format";
 
-function Metric({ label, value, detail, icon: Icon, tone = "neutral" }: { label: string; value: string | number; detail: string; icon: typeof Boxes; tone?: "neutral" | "warning" | "critical" }) {
+function Metric({ label, value, detail, icon: Icon, tone = "neutral" }: { label: string; value: string | number; detail: string; icon: LucideIcon; tone?: "neutral" | "warning" | "critical" }) {
   const toneClass = tone === "critical" ? "border-l-4 border-l-critical" : tone === "warning" ? "border-l-4 border-l-warning" : "border-l-4 border-l-primary";
   return (
     <div className={`min-w-0 rounded-md border border-line bg-surface p-4 ${toneClass}`}>
@@ -307,8 +307,7 @@ export function NetworkView() {
 }
 
 export function SettingsView() {
-  const { clock } = useFacility();
-  const { facility } = useFacility();
+  const { clock, facility } = useFacility();
   return (
     <>
       <PageHeader title="Settings / Data" description="Demo configuration and local data management." />
