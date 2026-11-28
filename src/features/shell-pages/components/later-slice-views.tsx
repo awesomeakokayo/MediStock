@@ -388,7 +388,8 @@ export function EquipmentView() {
       {error && !showForm && <p role="alert" className="mb-4 text-sm font-medium text-critical-text">{error}</p>}
 
       <Section title="Equipment register" description="Asset count, location, condition and status are independent from consumable stock.">
-        {assets.status === "ok" ? assets.data.length ? (
+        {assets.status === "ok" ? (
+          assets.data.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead className="bg-canvas text-left text-ink-2"><tr><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Location</th><th className="px-3 py-2">Condition</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Maintenance due</th><th className="px-3 py-2">Activity</th></tr></thead>
@@ -570,6 +571,8 @@ export function SettingsView() {
   const createLocation = useServiceAction("inventory.createLocation");
   const locations = useServiceQuery("inventory.listLocations", facility?.id ? [facility.id] : null);
   const [form, setForm] = useState<WorkspaceSetup>({ displayName: "", role: "Facility administrator", facilityName: "", facilityType: "HOSPITAL" });
+  const [locationName, setLocationName] = useState("");
+  const [locationType, setLocationType] = useState<LocationType>("WARD");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

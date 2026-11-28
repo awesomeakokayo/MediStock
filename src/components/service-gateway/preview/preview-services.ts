@@ -152,6 +152,10 @@ function preview(cmd: RecordCommand): MovementPreview {
     changes[cmd.sourceLocationId] = -q;
     changes[cmd.destinationLocationId] = q;
     if (q > sourceUsable(cmd.sourceLocationId, cmd.batchId)) problems.push({ field: "quantity", message: `Only ${sourceUsable(cmd.sourceLocationId, cmd.batchId)} ${p.unit} usable at ${locName(cmd.sourceLocationId)}${cmd.batchId ? ` in batch ${cmd.batchId}` : ""}.` });
+  } else if (cmd.kind === "RETURN") {
+    changes[cmd.sourceLocationId] = -q;
+    changes[cmd.destinationLocationId] = q;
+    if (q > sourceUsable(cmd.sourceLocationId, cmd.batchId)) problems.push({ field: "quantity", message: `Only ${sourceUsable(cmd.sourceLocationId, cmd.batchId)} ${p.unit} usable at ${locName(cmd.sourceLocationId)}${cmd.batchId ? ` in batch ${cmd.batchId}` : ""}.` });
   } else {
     changes[cmd.locationId] = -q;
     facilityAfter -= q;
