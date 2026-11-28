@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, Download, FlaskConical, PackageCheck, Plus, RotateCcw, ShieldCheck, Stethoscope, TrendingUp, Upload, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
-import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, SimulatedMatchStatus, WorkspaceSetup } from "@/components/service-gateway/contract";
+import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, SimulatedMatchStatus, StockMovementType, WorkspaceSetup } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
 import { useServiceAction, useServiceQuery } from "@/components/service-gateway/use-service";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { PageHeader, Section } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDay } from "@/components/ui/format";
 import { INPUT } from "@/components/ui/field";
+import { MovementList } from "@/components/data-display/movement-list";
+import { MOVEMENT_KINDS } from "@/components/data-display/movement-kinds";
 
 function Metric({ label, value, detail, icon: Icon, tone = "neutral" }: { label: string; value: string | number; detail: string; icon: LucideIcon; tone?: "neutral" | "warning" | "critical" }) {
   const toneClass = tone === "critical" ? "border-l-4 border-l-critical" : tone === "warning" ? "border-l-4 border-l-warning" : "border-l-4 border-l-primary";
@@ -108,6 +110,55 @@ function ResearchEvidence() {
         </Link>
       </div>
     </Section>
+  );
+}
+
+
+const MOVEMENT_FILTERS: { label: string; types?: StockMovementType[] }[] = [
+  { label: "All" },
+  { label: MOVEMENT_KINDS.RECEIPT.pastTense, types: ["RECEIPT"] },
+  { label: MOVEMENT_KINDS.ISSUE.pastTense, types: ["INTERNAL_TRANSFER_OUT", "INTERNAL_TRANSFER_IN"] },
+  { label: MOVEMENT_KINDS.CONSUMPTION.pastTense, types: ["CONSUMPTION"] },
+  { label: MOVEMENT_KINDS.RETURN.pastTense, types: ["RETURN_FROM_DEPARTMENT", "RETURN_TO_STORE"] },
+  { label: MOVEMENT_KINDS.WASTE.pastTense, types: ["WASTAGE", "EXPIRY"] },
+  { label: MOVEMENT_KINDS.ADJUSTMENT.pastTense, types: ["ADJUSTMENT_IN", "ADJUSTMENT_OUT"] },
+];
+
+export function MovementsView() {
+  const { facility, facilityId } = useFacility();
+  const [filter, setFilter] = useState(0);
+  const rows = useServiceQuery("inventory.listMovements", facilityId ? [facilityId, { types: MOVEMENT_FILTERS[filter].types, limit: 100 }] : null);
+
+  return (
+    <>
+      <PageHeader
+        title="Stock movements"
+        description={`A traceable ledger of receipts, internal issues, recorded use, returns, wastage and count adjustments${facility ? ` at ${facility.name}` : ""}.`}
+        meta={<StatusBadge state="SIMULATED" label="Synthetic demo data" />}
+      />
+      <div role="group" aria-label="Filter movements by type" className="mb-4 flex flex-wrap gap-2">
+        {MOVEMENT_FILTERS.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            aria-pressed={filter === index}
+            onClick={() => setFilter(index)}
+            className="inline-flex min-h-10 items-center rounded-sm border border-line-strong bg-surface px-3 text-sm font-semibold text-ink aria-pressed:border-primary aria-pressed:bg-primary-tint aria-pressed:text-primary"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <Section title="Movement ledger" description="Newest first. The sign indicates the effect on the selected location, not necessarily the whole facility.">
+        {rows.status === "ok" ? (
+          rows.data.length ? <MovementList rows={rows.data} /> : <p className="py-5 text-sm text-ink-2">No movements match this filter yet. Record a receipt or another stock event to populate the ledger.</p>
+        ) : rows.status === "unavailable" ? (
+          <UnavailablePanel serviceKey="inventory.listMovements" />
+        ) : (
+          <p className="py-5 text-sm text-ink-2">{rows.status === "error" ? rows.message : rows.status === "waiting" ? rows.reason : "Loading movement history…"}</p>
+        )}
+      </Section>
+    </>
   );
 }
 
