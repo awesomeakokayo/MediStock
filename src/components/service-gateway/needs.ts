@@ -12,6 +12,67 @@ export interface ServiceNeed {
 }
 
 export const SERVICE_NEEDS: Record<ServiceKey, ServiceNeed> = {
+  "workspace.getProfile": {
+    signature: "workspace.getProfile()",
+    returns: "LocalWorkspaceProfile | null",
+    fields: ["displayName", "role", "facilityId"],
+    usedBy: ["Local workspace profile", "Settings / Data"],
+  },
+  "workspace.create": {
+    signature: "workspace.create({ displayName, role, facilityName, facilityType })",
+    returns: "{ profile, facility }",
+    fields: ["local demo profile", "new facility and central store"],
+    usedBy: ["Local workspace setup"],
+  },
+  "equipment.listAssets": {
+    signature: "equipment.listAssets(facilityId)",
+    returns: "EquipmentAsset[]",
+    fields: ["assetTag", "name", "locationId", "condition", "status", "maintenanceDueAt"],
+    usedBy: ["Equipment register"],
+  },
+  "equipment.listEvents": {
+    signature: "equipment.listEvents(facilityId)",
+    returns: "EquipmentEvent[]",
+    fields: ["assetId", "eventType", "occurredAt", "summary", "reason"],
+    usedBy: ["Equipment activity history"],
+  },
+  "equipment.createAsset": {
+    signature: "equipment.createAsset(input)",
+    returns: "EquipmentAsset",
+    fields: ["facilityId", "assetTag", "name", "category", "locationId", "condition", "status"],
+    usedBy: ["Equipment registration"],
+  },
+  "equipment.updateAsset": {
+    signature: "equipment.updateAsset(assetId, patch, reason?)",
+    returns: "EquipmentAsset",
+    fields: ["locationId", "condition", "status", "maintenanceDueAt", "notes"],
+    usedBy: ["Equipment assignment and condition updates"],
+  },
+  "equipment.recordMaintenance": {
+    signature: "equipment.recordMaintenance(assetId, input)",
+    returns: "EquipmentEvent",
+    fields: ["occurredAt", "summary", "nextDueAt?", "cost?"],
+    usedBy: ["Equipment maintenance history"],
+  },
+  "dataManagement.exportJson": {
+    signature: "dataManagement.exportJson()",
+    returns: "LocalDataExport",
+    fields: ["schemaVersion", "profile", "facilities", "locations", "products", "movements", "equipment", "equipmentEvents"],
+    usedBy: ["Settings / Data export"],
+  },
+  "dataManagement.importJson": {
+    signature: "dataManagement.importJson(data)",
+    returns: "void",
+    fields: ["validated schemaVersion 1 export"],
+    usedBy: ["Settings / Data import"],
+  },
+  "dataManagement.resetDemo": {
+    signature: "dataManagement.resetDemo()",
+    returns: "void",
+    fields: ["clears locally-created records and restores seeded preview data"],
+    usedBy: ["Settings / Data reset"],
+  },
+
   "facilities.listFacilities": {
     signature: "facilities.listFacilities()",
     returns: "FacilitySummary[]",
@@ -65,6 +126,12 @@ export const SERVICE_NEEDS: Record<ServiceKey, ServiceNeed> = {
     returns: "LocationFlows",
     fields: ["windowDays", "unitOfMeasure", "facilityUsable", "receivedIntoStore", "nextDelivery | null", "locations[] { locationId, locationName, shortName, locationType, usable, movedIn, used, dailyUse | null, state, note? }"],
     usedBy: ["Product floor plan"],
+  },
+  "inventory.createProduct": {
+    signature: "inventory.createProduct(facilityId, input)",
+    returns: "ProductStockRow",
+    fields: ["name", "localCode", "category", "productType", "unitOfMeasure", "reorderPoint", "requiresBatch", "requiresExpiry"],
+    usedBy: ["Inventory: add product"],
   },
   "inventory.listStock": {
     signature: "inventory.listStock(facilityId, { search?, states?, locationId? })",
