@@ -17,6 +17,11 @@ Adhere strictly to the two-track boundary:
 - **Demand Curve:** The demand surge for consumables follows the research dataset's respiratory illness index (Section 17.2: 1.24, 1.14, 1.23, 1.27, 1.18, 1.19, 1.10, 1.08, 1.05, 1.05, 1.03, 1.00).
 
 ## 4. Design & Interaction
+- The current demo service adapter is `src/components/service-gateway/local-demo-services.ts`. Screens must call the typed service boundary only; no component may access IndexedDB directly.
+- The local profile/workspace is not authentication. Never add login claims, security boundaries or real-data handling to the browser-only demo.
+- Keep every synthetic scenario visibly labelled. The network match is a local simulated approval path, not a real stock transfer.
+- The current AI roadmap is staged in the Recommendations screen and PRD Appendix C; do not add a client-side model key or claim that an external AI service is connected.
+
 - Use **semantic design tokens** defined in Appendix A of the PRD (`--cg-bg`, `--cg-surface`, `--cg-primary`, etc.). Never hardcode raw hex values in components.
 - Status must always show **icon + text label + colour** (WCAG 1.4.1 compliance).
 - Ensure mobile responsiveness (390px, 768px, 1280px) with no horizontal scroll.
