@@ -132,7 +132,7 @@ export function MovementTypeBadge({ type }: { type: StockMovementType }) {
   }
   const m = MOVEMENT_KINDS[kind];
   const Icon = m.icon;
-  const label = type === "INTERNAL_TRANSFER_OUT" ? "Issued out" : type === "INTERNAL_TRANSFER_IN" ? "Issued in" : m.pastTense;
+  const label = type === "INTERNAL_TRANSFER_OUT" ? "Issued out" : type === "INTERNAL_TRANSFER_IN" ? "Issued in" : type === "RETURN_FROM_DEPARTMENT" ? "Returned from dept." : type === "RETURN_TO_STORE" ? "Returned to store" : m.pastTense;
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${m.tint} ${m.text} ${m.border}`}>
       <Icon aria-hidden className="size-3.5" strokeWidth={2.25} />
