@@ -21,7 +21,7 @@ export function MovementList({ rows, showProduct = true }: { rows: MovementRow[]
               <p className="mt-0.5 text-[13px] text-ink-2">
                 {route}
                 {r.batchNumber ? `, batch ${r.batchNumber}` : ""}. {formatDay(r.occurredAt.slice(0, 10))}
-                {r.createdByLabel ? `, ${r.createdByLabel}` : ""}
+                {r.reason ? `, ${r.reason}` : ""}{r.createdByLabel ? `, ${r.createdByLabel}` : ""}
               </p>
             </div>
             <p className="text-right font-semibold text-ink tabular">
