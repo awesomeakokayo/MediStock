@@ -1,4 +1,4 @@
-import { ArrowRightLeft, HeartPulse, PackagePlus, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, HeartPulse, PackagePlus, SlidersHorizontal, Undo2, Trash2, ClipboardCheck, type LucideIcon } from "lucide-react";
 import type { RecordKind, StockMovementType } from "@/components/service-gateway/contract";
 
 /**
@@ -61,6 +61,27 @@ export const MOVEMENT_KINDS: Record<RecordKind, MovementKindMeta> = {
     solid: "bg-issue",
     hover: "hover:bg-issue-tint",
   },
+  RETURN: {
+    kind: "RETURN", label: "Return to store", short: "Return", pastTense: "Returned",
+    icon: Undo2, from: "Department", to: "Store", segment: 1,
+    plain: "Usable stock is returned from a department to a store.",
+    effect: "Department stock goes down and store stock goes up. Facility total is unchanged.",
+    text: "text-issue-ink", tint: "bg-issue-tint", border: "border-issue", solid: "bg-issue", hover: "hover:bg-issue-tint",
+  },
+  WASTE: {
+    kind: "WASTE", label: "Record wastage", short: "Waste", pastTense: "Wasted",
+    icon: Trash2, from: "Department", to: "Write-off", segment: 2,
+    plain: "Stock is removed because it was damaged, contaminated or otherwise unusable.",
+    effect: "Usable facility stock goes down. A reason is required.",
+    text: "text-critical-text", tint: "bg-critical-tint", border: "border-critical", solid: "bg-critical", hover: "hover:bg-critical-tint",
+  },
+  ADJUSTMENT: {
+    kind: "ADJUSTMENT", label: "Stock-count adjustment", short: "Adjust", pastTense: "Adjusted",
+    icon: ClipboardCheck, from: "Physical count", to: "Stock ledger", segment: 1,
+    plain: "A verified physical count is reconciled against the recorded stock balance.",
+    effect: "The ledger receives an adjustment event; the prior balance is never overwritten. A reason is required.",
+    text: "text-info-text", tint: "bg-info-tint", border: "border-info", solid: "bg-info", hover: "hover:bg-info-tint",
+  },
   CONSUMPTION: {
     kind: "CONSUMPTION",
     label: "Record use",
@@ -83,7 +104,10 @@ export const MOVEMENT_KINDS: Record<RecordKind, MovementKindMeta> = {
 export function kindOfMovement(type: StockMovementType): RecordKind | null {
   if (type === "RECEIPT") return "RECEIPT";
   if (type === "INTERNAL_TRANSFER_IN" || type === "INTERNAL_TRANSFER_OUT") return "ISSUE";
-  if (type === "CONSUMPTION") return "CONSUMPTION";
+  if (type === "CONSUMPTION" || type === "PHARMACY_SALE") return "CONSUMPTION";
+  if (type === "RETURN_TO_STORE") return "RETURN";
+  if (type === "WASTAGE" || type === "EXPIRY") return "WASTE";
+  if (type === "ADJUSTMENT_IN" || type === "ADJUSTMENT_OUT") return "ADJUSTMENT";
   return null;
 }
 
