@@ -10,7 +10,12 @@ export function MovementList({ rows, showProduct = true }: { rows: MovementRow[]
     <ol className="divide-y divide-line">
       {rows.map((r) => {
         const kind = kindOfMovement(r.type);
-        const route = r.type === "INTERNAL_TRANSFER_OUT" ? `${r.locationName} to ${r.counterpartLocationName ?? "another location"}` : r.type === "INTERNAL_TRANSFER_IN" ? `${r.counterpartLocationName ?? "another location"} to ${r.locationName}` : kind === "CONSUMPTION" ? `Used in ${r.locationName}` : r.locationName;
+        const route =
+          r.type === "INTERNAL_TRANSFER_OUT" || r.type === "RETURN_FROM_DEPARTMENT"
+            ? `${r.locationName} to ${r.counterpartLocationName ?? "another location"}`
+            : r.type === "INTERNAL_TRANSFER_IN" || r.type === "RETURN_TO_STORE"
+              ? `${r.counterpartLocationName ?? "another location"} to ${r.locationName}`
+              : kind === "CONSUMPTION" ? `Used in ${r.locationName}` : r.locationName;
         return (
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 py-2.5">
             <div className="min-w-0">
