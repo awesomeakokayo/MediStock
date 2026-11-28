@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, FlaskConical, PackageCheck, ShieldCheck, Stethoscope, TrendingUp, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, ClipboardList, FlaskConical, PackageCheck, Plus, ShieldCheck, Stethoscope, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
-import type { ProductStockRow, RunwayForecast } from "@/components/service-gateway/contract";
+import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, ProductStockRow, RunwayForecast } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
-import { useServiceQuery } from "@/components/service-gateway/use-service";
+import { useServiceAction, useServiceQuery } from "@/components/service-gateway/use-service";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDay } from "@/components/ui/format";
+import { INPUT } from "@/components/ui/field";
 
 function Metric({ label, value, detail, icon: Icon, tone = "neutral" }: { label: string; value: string | number; detail: string; icon: LucideIcon; tone?: "neutral" | "warning" | "critical" }) {
   const toneClass = tone === "critical" ? "border-l-4 border-l-critical" : tone === "warning" ? "border-l-4 border-l-warning" : "border-l-4 border-l-primary";
@@ -240,37 +241,145 @@ export function RecommendationsView() {
           </div>
         ) : runways.status === "unavailable" ? <UnavailablePanel serviceKey="overview.listRunways" /> : <p className="text-sm text-ink-2">{runways.status === "error" ? runways.message : "Loading stock forecasts…"}</p>}
       </Section>
+      <div className="mt-6">
+        <Section title="AI integration roadmap" description="A staged plan. The current demo uses deterministic local calculations; no external AI model is connected.">
+          <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["NOW", "Reliable data layer", "Capture receipts, transfers, consumption, expiry and equipment events. Every insight depends on clean operational records.", "success"],
+              ["PHASE 2", "Demand forecasting", "Evaluate moving averages and seasonal baselines against recorded history. Show forecast horizon, data sufficiency and error.", "info"],
+              ["PHASE 3", "AI operations assistant", "Add a server-side model adapter to explain authorised inventory metrics, answer operational questions and cite the records behind each answer.", "info"],
+              ["PHASE 4", "Network intelligence", "Use verified facility signals to recommend eligible surplus matches, with batch, shelf-life, handling and human-approval checks.", "warning"],
+            ].map(([tag, title, detail, tone]) => (
+              <li key={tag} className="rounded-md border border-line bg-surface p-4">
+                <span className={`inline-flex rounded-sm px-2 py-1 text-[11px] font-bold tracking-wide ${tone === "success" ? "bg-success-tint text-success-text" : tone === "warning" ? "bg-warning-tint text-warning-text" : "bg-info-tint text-info-text"}`}>{tag}</span>
+                <h3 className="mt-3 font-semibold text-ink">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-2">{detail}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 flex items-start gap-2 border-t border-line pt-3 text-xs leading-relaxed text-ink-2"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success-text" />AI will explain and prioritise operational information, not diagnose patients, prescribe treatment, execute purchases or transfer stock. Model credentials stay on the future backend, never in the browser.</p>
+        </Section>
+      </div>
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0" />All forecasts use synthetic demo records. They are operational planning estimates, not clinical guidance and not automatically executed procurement actions.</p>
     </>
   );
 }
 
 export function EquipmentView() {
+  const { facilityId } = useFacility();
+  const assets = useServiceQuery("equipment.listAssets", facilityId ? [facilityId] : null);
+  const events = useServiceQuery("equipment.listEvents", facilityId ? [facilityId] : null);
+  const locations = useServiceQuery("inventory.listLocations", facilityId ? [facilityId] : null);
+  const createAsset = useServiceAction("equipment.createAsset");
+  const updateAsset = useServiceAction("equipment.updateAsset");
+  const recordMaintenance = useServiceAction("equipment.recordMaintenance");
+  const [showForm, setShowForm] = useState(false);
+  const [maintenanceFor, setMaintenanceFor] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<EquipmentAssetInput>({
+    facilityId: facilityId ?? "", assetTag: "", name: "", category: "", serialNumber: "",
+    manufacturer: "", model: "", locationId: "", condition: "GOOD", status: "AVAILABLE",
+    acquiredAt: new Date().toISOString().slice(0, 10), maintenanceDueAt: "", notes: "",
+  });
+  const [maintenance, setMaintenance] = useState({ occurredAt: new Date().toISOString().slice(0, 10), summary: "", nextDueAt: "" });
+
+  const change = async (assetId: string, patch: Partial<Pick<import("@/components/service-gateway/contract").EquipmentAsset, "locationId" | "condition" | "status">>) => {
+    setError(null);
+    try {
+      if (!updateAsset.run) throw new Error("Asset updates are unavailable.");
+      await updateAsset.run(assetId, patch, "Updated by the local demo user.");
+      setMessage("Equipment record updated.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
   return (
     <>
-      <PageHeader eyebrow="ASSET REGISTER" title="Equipment" description="Track reusable equipment separately from medicines and consumables." meta={<StatusBadge state="SIMULATED" label="Demo scope" />} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <Section title="Equipment lifecycle" description="The asset workflow planned for the next implementation slice.">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              ["Register", "Capture an asset tag, serial number, category, purchase date and current condition."],
-              ["Assign", "Record which department or location holds the equipment and when it was checked out."],
-              ["Maintain", "Keep service history, maintenance costs, warranty and next-due dates."],
-              ["Review", "Identify idle, unavailable or overdue equipment before buying replacements."],
-            ].map(([title, body], i) => (
-              <div key={title} className="rounded-md border border-line bg-surface p-4">
-                <span className="text-xs font-semibold text-ink-2">0{i + 1}</span>
-                <h2 className="mt-2 font-semibold text-ink">{title}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-ink-2">{body}</p>
-              </div>
-            ))}
+      <PageHeader eyebrow="ASSET REGISTER" title="Equipment" description="Register, locate and maintain reusable assets. Equipment is tracked separately from consumable stock." meta={<StatusBadge state="SIMULATED" label="Saved in this browser" />} actions={<Button variant="primary" onClick={() => setShowForm((value) => !value)}><Plus aria-hidden className="size-4" />{showForm ? "Close form" : "Register equipment"}</Button>} />
+      {showForm && (
+        <Section title="Register an asset" description="Create an identifiable equipment record. This does not add to medicine or consumable stock." className="mb-6">
+          <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onSubmit={async (event) => {
+            event.preventDefault(); setBusy(true); setError(null); setMessage(null);
+            try {
+              if (!facilityId || !createAsset.run) throw new Error("Select a facility before registering equipment.");
+              await createAsset.run({ ...form, facilityId, maintenanceDueAt: form.maintenanceDueAt || undefined, notes: form.notes || undefined });
+              setMessage("Equipment asset registered and saved locally.");
+              setForm((current) => ({ ...current, assetTag: "", name: "", category: "", serialNumber: "", manufacturer: "", model: "", notes: "" }));
+              setShowForm(false);
+            } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+            finally { setBusy(false); }
+          }}>
+            <label className="grid gap-1 text-sm font-medium text-ink">Asset tag<input required className={INPUT} value={form.assetTag} onChange={(e) => setForm((v) => ({ ...v, assetTag: e.target.value }))} placeholder="e.g. EQ-ICU-004" /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Equipment name<input required className={INPUT} value={form.name} onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))} placeholder="e.g. Patient monitor" /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Category<input required className={INPUT} value={form.category} onChange={(e) => setForm((v) => ({ ...v, category: e.target.value }))} placeholder="e.g. Monitoring" /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Serial number<input className={INPUT} value={form.serialNumber} onChange={(e) => setForm((v) => ({ ...v, serialNumber: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Manufacturer<input className={INPUT} value={form.manufacturer} onChange={(e) => setForm((v) => ({ ...v, manufacturer: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Model<input className={INPUT} value={form.model} onChange={(e) => setForm((v) => ({ ...v, model: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Current location<select required className={INPUT} value={form.locationId} onChange={(e) => setForm((v) => ({ ...v, locationId: e.target.value }))}><option value="">Choose location</option>{locations.status === "ok" && locations.data.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Condition<select className={INPUT} value={form.condition} onChange={(e) => setForm((v) => ({ ...v, condition: e.target.value as EquipmentCondition }))}><option value="GOOD">Good</option><option value="NEEDS_REPAIR">Needs repair</option><option value="DAMAGED">Damaged</option><option value="OUT_OF_SERVICE">Out of service</option></select></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Status<select className={INPUT} value={form.status} onChange={(e) => setForm((v) => ({ ...v, status: e.target.value as EquipmentStatus }))}><option value="AVAILABLE">Available</option><option value="IN_USE">In use</option><option value="MAINTENANCE">In maintenance</option><option value="RETIRED">Retired</option></select></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Acquired on<input required type="date" className={INPUT} value={form.acquiredAt} onChange={(e) => setForm((v) => ({ ...v, acquiredAt: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Next maintenance date<input type="date" className={INPUT} value={form.maintenanceDueAt} onChange={(e) => setForm((v) => ({ ...v, maintenanceDueAt: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink sm:col-span-2 xl:col-span-3">Notes<textarea className={INPUT} rows={2} value={form.notes} onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))} /></label>
+            {error && <p role="alert" className="text-sm font-medium text-critical-text sm:col-span-2 xl:col-span-3">{error}</p>}
+            <div className="flex gap-2 sm:col-span-2 xl:col-span-3"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save asset"}</Button><Button type="button" onClick={() => setShowForm(false)}>Cancel</Button></div>
+          </form>
+        </Section>
+      )}
+
+      {message && <p role="status" className="mb-4 text-sm font-medium text-success-text">{message}</p>}
+      {error && !showForm && <p role="alert" className="mb-4 text-sm font-medium text-critical-text">{error}</p>}
+
+      <Section title="Equipment register" description="Asset count, location, condition and status are independent from consumable stock.">
+        {assets.status === "ok" ? assets.data.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-sm">
+              <thead className="bg-canvas text-left text-ink-2"><tr><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Location</th><th className="px-3 py-2">Condition</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Maintenance due</th><th className="px-3 py-2">Activity</th></tr></thead>
+              <tbody>
+                {assets.data.map((asset) => (
+                  <tr key={asset.id} className="border-t border-line align-top">
+                    <td className="px-3 py-3"><p className="font-semibold text-ink">{asset.name}</p><p className="text-xs text-ink-2">{asset.assetTag}{asset.serialNumber ? ` · SN ${asset.serialNumber}` : ""}</p></td>
+                    <td className="px-3 py-3"><select className={INPUT} value={asset.locationId} aria-label={`Location for ${asset.assetTag}`} onChange={(e) => void change(asset.id, { locationId: e.target.value })}>{locations.status === "ok" && locations.data.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></td>
+                    <td className="px-3 py-3"><select className={INPUT} value={asset.condition} aria-label={`Condition for ${asset.assetTag}`} onChange={(e) => void change(asset.id, { condition: e.target.value as EquipmentCondition })}><option value="GOOD">Good</option><option value="NEEDS_REPAIR">Needs repair</option><option value="DAMAGED">Damaged</option><option value="OUT_OF_SERVICE">Out of service</option></select></td>
+                    <td className="px-3 py-3"><select className={INPUT} value={asset.status} aria-label={`Status for ${asset.assetTag}`} onChange={(e) => void change(asset.id, { status: e.target.value as EquipmentStatus })}><option value="AVAILABLE">Available</option><option value="IN_USE">In use</option><option value="MAINTENANCE">Maintenance</option><option value="RETIRED">Retired</option></select></td>
+                    <td className="px-3 py-3 tabular">{asset.maintenanceDueAt ?? "Not set"}</td>
+                    <td className="px-3 py-3"><Button onClick={() => setMaintenanceFor(maintenanceFor === asset.id ? null : asset.id)}><Wrench aria-hidden className="size-4" />Log maintenance</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        ) : <div className="py-8 text-center"><Stethoscope aria-hidden className="mx-auto size-7 text-ink-2" /><p className="mt-2 font-semibold text-ink">No equipment registered yet</p><p className="mt-1 text-sm text-ink-2">Register an asset to start tracking its location, condition and maintenance.</p></div>
+        ) : <p className="text-sm text-ink-2">{assets.status === "error" ? assets.message : "Loading asset register…"}</p>}
+      </Section>
+
+      {maintenanceFor && (
+        <Section title="Record maintenance" description="This adds a dated event to the asset history." className="mt-6">
+          <form className="grid gap-3 sm:grid-cols-3" onSubmit={async (event) => {
+            event.preventDefault(); setError(null);
+            try {
+              if (!recordMaintenance.run) throw new Error("Maintenance logging is unavailable.");
+              await recordMaintenance.run(maintenanceFor, { ...maintenance, nextDueAt: maintenance.nextDueAt || undefined });
+              setMessage("Maintenance event saved.");
+              setMaintenanceFor(null);
+              setMaintenance({ occurredAt: new Date().toISOString().slice(0, 10), summary: "", nextDueAt: "" });
+            } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+          }}>
+            <label className="grid gap-1 text-sm font-medium text-ink">Date<input required type="date" className={INPUT} value={maintenance.occurredAt} onChange={(e) => setMaintenance((v) => ({ ...v, occurredAt: e.target.value }))} /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Work performed<input required className={INPUT} value={maintenance.summary} onChange={(e) => setMaintenance((v) => ({ ...v, summary: e.target.value }))} placeholder="e.g. Calibration and safety check" /></label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Next due<input type="date" className={INPUT} value={maintenance.nextDueAt} onChange={(e) => setMaintenance((v) => ({ ...v, nextDueAt: e.target.value }))} /></label>
+            <div className="flex gap-2 sm:col-span-3"><Button type="submit" variant="primary">Save maintenance</Button><Button type="button" onClick={() => setMaintenanceFor(null)}>Cancel</Button></div>
+          </form>
         </Section>
-        <Section title="Why equipment is separate">
-          <div className="flex items-start gap-3"><Stethoscope aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><p className="text-sm leading-relaxed text-ink-2">A reusable monitor or centrifuge is an asset, not a consumable. Its assignment, condition and maintenance history must never be mixed into drug or reagent consumption totals.</p></div>
-          <div className="mt-4 rounded-md bg-demo-bg p-3 text-sm text-demo-text"><strong>Honest demo boundary</strong><p className="mt-1">Equipment records are not connected to the current local demo service. This screen explains the planned workflow; it does not claim to store or update assets.</p></div>
-        </Section>
-      </div>
+      )}
+
+      <Section title="Recent equipment events" description="Registration, changes and maintenance history." className="mt-6">
+        {events.status === "ok" && events.data.length ? <ul className="divide-y divide-line">{events.data.slice(0, 12).map((event) => <li key={event.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium text-ink">{event.summary}</p><span className="text-xs text-ink-2">{event.occurredAt.slice(0, 10)}</span></div>{event.reason && <p className="mt-1 text-xs text-ink-2">{event.reason}</p>}</li>)}</ul> : events.status === "ok" ? <p className="text-sm text-ink-2">No asset events yet.</p> : <p className="text-sm text-ink-2">Loading equipment history…</p>}
+      </Section>
+      <p className="mt-4 flex items-start gap-2 text-xs text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0" />Equipment changes are stored in this browser only. They are not connected to a hospital backend or shared with other devices.</p>
     </>
   );
 }
