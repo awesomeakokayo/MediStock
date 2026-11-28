@@ -539,3 +539,16 @@ Before starting Phase 1, confirm:
 ---
 
 **Implementation rule:** Build the backend in vertical slices. The first useful slice should be organisation/facility-scoped product catalogue → goods receipt → stock ledger → inventory balance. Do not start with AI, the marketplace or a broad collection of empty CRUD endpoints.
+
+## 18. Current frontend adapter boundary (28 November 2026)
+
+The current interactive prototype is wired through `src/components/service-gateway/local-demo-services.ts`, which implements the typed UI service contract using IndexedDB in the browser. Its purpose is to let judges create demo records and exercise stock, equipment and simulated resource-network workflows without a server.
+
+When the FastAPI backend is introduced:
+1. Implement the same service contract with an HTTP adapter.
+2. Switch the service registry at `src/components/service-gateway/registry.ts` to the backend adapter for authenticated/production environments.
+3. Keep local browser demo data isolated from production facility records; do not silently upload or merge it.
+4. Move profile identity, permissions, audit, tenant scope and all stock invariants to server-side enforcement.
+5. Do not treat the local workspace profile as an authenticated user or the facility selector as tenant security.
+
+The browser adapter is demo-only. It has no server-side trust boundary, multi-user coordination, authoritative audit trail or cloud backup.
