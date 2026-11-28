@@ -129,3 +129,32 @@ When the team reviews a reference, add a short entry here:
 - **What does not fit MediStock:**
 - **MediStock screen affected:**
 - **Decision:** Adopt / Adapt / Reject
+
+
+## 9. Reference review and design decisions (28 November 2026)
+
+The references above were opened and reviewed before the current implementation pass. The following decisions were applied to the product rather than copied as visual templates:
+
+| Reference | Review outcome | MediStock implementation decision |
+|---|---|---|
+| Mobbin Healthcare App category | Reviewed | Prioritise familiar, clear navigation and task flows; keep the complex workspace navigation on desktop and compact navigation on smaller screens. |
+| Mobbin Medical category | Reviewed | Use clear search, direct actions and responsive navigation patterns; do not imitate consumer-health onboarding for an operations tool. |
+| Mobbin dashboard study | Reviewed | Make the overview answer what needs attention and what happens next, not just display a grid of equal KPI cards. |
+| Mobbin sidebar pattern | Reviewed | Keep secondary destinations discoverable without making the navigation the main visual event; retain a mobile bottom bar and tablet rail. |
+| Pharmacy Control Center | Reviewed | Keep stock operations, approvals and audit history distinct and easy to scan. |
+| Pharmacii | Reviewed | Maintain consistent components and status language across inventory workflows and device sizes. |
+| RxFlow | Reviewed | Surface batch-level expiry, days of cover and reorder risk at the point of decision. |
+| PharmaSync | Reviewed | Place operational insight beside the relevant inventory data; keep recommendations plain-language and evidence-led. |
+| Pharmacy Inventory Management (2022) | Reviewed | Used only as a historical comparison, not a visual target. |
+| Dribbble inventory and pharmacy search pages | Reviewed | Rejected generic dashboard-card repetition in favour of a more product-specific operational interface. |
+| Behance Medtrack, Nixfarma, ProHealium, Pharmacy Dashboard and Pharmedica | Access blocked (HTTP 403) | Not treated as inspected evidence; no design decisions are attributed to unseen screens. |
+
+### Applied in the current build
+
+- Added a public landing page with an editorial, full-width narrative and a horizontal resource lifecycle. It intentionally avoids the generic copy-left / floating-dashboard-right SaaS hero.
+- Added an evidence section that labels the 10Alytics challenge dataset as synthetic and separates macro health-system findings from the facility-level demo scenario.
+- Replaced the Analytics placeholder with product usage trends, inventory risk counts, explicit movement semantics and the challenge research findings.
+- Replaced the Recommendations placeholder with stock runway, days-of-cover, projected stockout, expiry exposure and expected-delivery context. These are clearly labelled planning estimates, not clinical or autonomous AI decisions.
+- Replaced generic empty placeholders for Equipment and Resource Network with honest, structured workflow explanations. They are not presented as connected backend features.
+
+The public landing page and operational screens use the existing PRD tokens and typography. No inspiration reference's brand, exact layout or proprietary assets were copied.
