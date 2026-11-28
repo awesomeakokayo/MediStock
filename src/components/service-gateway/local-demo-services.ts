@@ -274,7 +274,11 @@ function previewCurrent(detail: ProductDetail, command: RecordCommand): Movement
   const locations: MovementPreview["locations"] = [];
   const problems: MovementPreview["problems"] = [];
   const balance = (locationId: string, batchId?: string) => {
-    if (batchId) return detail.batches.find((batch) => batch.batchId === batchId)?.byLocation.find((item) => item.locationId === locationId)?.usableQuantity ?? 0;
+    if (batchId) {
+      const batch = detail.batches.find((item) => item.batchId === batchId);
+      if (!batch || batch.status !== "ACTIVE" || batch.state === "EXPIRED") return 0;
+      return batch.byLocation.find((item) => item.locationId === locationId)?.usableQuantity ?? 0;
+    }
     return detail.locations.find((location) => location.locationId === locationId)?.usableQuantity ?? 0;
   };
   const addLocation = (locationId: string, name: string, delta: number) => {
@@ -519,7 +523,7 @@ const localRegistry: ServiceRegistry = {
       const items: AttentionItem[] = [];
       for (const row of rows) {
         if (row.state === "LOW" || row.state === "STOCKOUT") items.push({ id: `local-risk:${row.productId}`, kind: "STOCKOUT_RISK" as const, state: row.state, productId: row.productId, title: `${row.name} needs a stock review`, detail: `${row.usableQuantity} ${row.unitOfMeasure} usable against a reorder point of ${row.reorderPoint ?? 0}.` });
-        if (row.state === "EXPIRING" || row.state === "EXPIRED") items.push({ id: `local-expiry:${row.productId}`, kind: "EXPIRY_RISK" as const, state: row.state, productId: row.productId, title: `${row.name} has expiry exposure`, detail: row.nextExpiry ? `Next expiry: ${row.nextExpiry.expiryDate}, batch ${row.nextExpiry.batchNumber ?? row.nextExpiry.batchId}.` : "Review batch expiry dates.");
+        if (row.state === "EXPIRING" || row.state === "EXPIRED") items.push({ id: `local-expiry:${row.productId}`, kind: "EXPIRY_RISK" as const, state: row.state, productId: row.productId, title: `${row.name} has expiry exposure`, detail: row.nextExpiry ? `Next expiry: ${row.nextExpiry.expiryDate}, batch ${row.nextExpiry.batchNumber ?? row.nextExpiry.batchId}.` : "Review batch expiry dates." });
       }
       return items;
     },
