@@ -1,10 +1,10 @@
-# MediStock (CareGrid)
+# MediStock
 
 > AI-enabled healthcare resource intelligence and coordination platform for hospitals, clinics, pharmacies, and laboratories.
 
 ## Overview
 
-MediStock (CareGrid) records procurement, stock balances, movements, actual consumption, and reusable equipment tracking to power operational analytics and demand recommendations.
+MediStock records procurement, stock balances, movements, actual consumption, and reusable equipment tracking to power operational analytics and demand recommendations.
 
 For full technical specifications, architecture guidelines, design tokens, and parallel track assignments, see [PRD.md](./PRD.md) (or [docs/PRD.md](./docs/PRD.md)).
 
@@ -20,7 +20,7 @@ For full technical specifications, architecture guidelines, design tokens, and p
 
 ## Evidence Base & Research Analysis
 
-CareGrid's problem statement and design requirements are directly grounded in empirical analysis of the challenge health performance dataset (32 countries, 212 regions, 2018–2024 panel). 
+MediStock's problem statement and design requirements are directly grounded in empirical analysis of the challenge health performance dataset (32 countries, 212 regions, 2018–2024 panel). 
 
 The reproducible analysis pipeline is located in [`analysis/run_analysis.py`](./analysis/run_analysis.py) with full documentation in [`analysis/README.md`](./analysis/README.md).
 
@@ -43,9 +43,18 @@ The reproducible analysis pipeline is located in [`analysis/run_analysis.py`](./
 
 5. **Resource Matching & Surplus Framing:**
    - During peak surges (e.g., 2021 Q1), **zero** countries had simultaneously an overloaded region ($\ge 85\%$ ICU) next to a region with spare capacity ($< 75\%$).
-   - Therefore, CareGrid frames inter-facility resource coordination as **surplus consumable redistribution and expiry mitigation**, not as an emergency clinical surge solution.
+   - Therefore, MediStock frames inter-facility resource coordination as **surplus consumable redistribution and expiry mitigation**, not as an emergency clinical surge solution.
 
 6. **The Missing Data Layer:**
-   - Macro datasets track high-level indicators but lack facility-level inventory, batch-level shelf-life, and granular consumption records. CareGrid is built to bridge this operational gap.
+   - Macro datasets track high-level indicators but lack facility-level inventory, batch-level shelf-life, and granular consumption records. MediStock is built to bridge this operational gap.
 
 > **Data Notice:** The research dataset and seeded scenario values are synthetic (simulated for the challenge) and are clearly identified as such.
+
+
+## Product experience
+
+- [Open the MediStock workspace](./src/app/(workspace)/overview/page.tsx)
+- [UX inspiration and design decisions](./docs/UX_INSPIRATION.md)
+- [FastAPI backend implementation plan](./docs/BACKEND_IMPLEMENTATION_GUIDE.md)
+
+The public root route is an editorial product introduction. The workspace is the interactive local-first demo. All facility and challenge-dataset values are synthetic and clearly labelled.
