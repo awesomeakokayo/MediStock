@@ -119,8 +119,10 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     if (!form.quantity) e.quantity = "Enter the quantity.";
     else if (!Number.isFinite(q) || q <= 0) e.quantity = "Enter a quantity greater than 0.";
     if (!form.occurredAt) e.occurredAt = "Enter the date.";
-    if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";\n    if ((kind === "ISSUE" || kind === "CONSUMPTION") && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
-    if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";\n    if (kind === "RECEIPT" && form.expiryDate && form.occurredAt && form.expiryDate < form.occurredAt) e.expiryDate = "Expiry date cannot be earlier than the receipt date.";
+    if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";
+    if ((kind === "ISSUE" || kind === "CONSUMPTION") && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
+    if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";
+    if (kind === "RECEIPT" && form.expiryDate && form.occurredAt && form.expiryDate < form.occurredAt) e.expiryDate = "Expiry date cannot be earlier than the receipt date.";
     if (form.unitCost && !(Number(form.unitCost) >= 0)) e.unitCost = "Enter a unit cost of 0 or more, or leave it empty.";
     return e;
   }
