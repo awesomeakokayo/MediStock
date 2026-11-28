@@ -475,6 +475,7 @@ export interface MediStockUiServices {
   inventory: {
     listStock(facilityId: string, query?: StockQuery): Promise<ProductStockRow[]>;
     createProduct(facilityId: string, input: NewProductInput): Promise<ProductStockRow>;
+    createLocation(facilityId: string, name: string, type: LocationType): Promise<LocationSummary>;
     getProductDetail(facilityId: string, productId: string): Promise<ProductDetail | null>;
     listLocations(facilityId: string): Promise<LocationSummary[]>;
     listMovements(facilityId: string, query?: MovementQuery): Promise<MovementRow[]>;
