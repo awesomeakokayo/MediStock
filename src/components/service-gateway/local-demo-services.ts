@@ -9,7 +9,7 @@
 import type {
   AttentionItem, BatchStock, DemoClock, EquipmentAsset, EquipmentAssetInput, EquipmentEvent, FacilitySummary,
   LocalDataExport, LocalWorkspaceProfile, LocationFlows, LocationSummary, MovementPreview,
-  MovementQuery, MovementRow, NewProductInput, ProductDetail, ProductStockRow, RecordCommand,
+  MovementQuery, MovementRow, NewProductInput, ProductDetail, ProductStockRow, RecordCommand, StockHistory,
   RunwayForecast, ServiceRegistry, SimulatedMatchStatus, SimulatedResourceMatch, StockQuery, StockState, WorkspaceSetup,
 } from "./contract";
 import { FACILITY, TODAY_ISO } from "./preview/scenario";
@@ -270,6 +270,31 @@ async function stockFor(facilityId: string, query: StockQuery | undefined, state
 async function getLocations(facilityId: string, state: LocalState): Promise<LocationSummary[]> {
   const base = facilityId === FACILITY.id ? await previewRegistry.inventory!.listLocations!(facilityId) : [];
   return [...base, ...localLocations(state, facilityId)];
+}
+
+function historyWithLocalMovements(base: StockHistory, movements: MovementRow[]): StockHistory {
+  const local = movements.filter((row) => row.id.startsWith("local:")).sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  const dates = [...new Set([...base.days.map((day) => day.date), ...local.map((row) => row.occurredAt.slice(0, 10)), TODAY_ISO])].sort();
+  const baseDays = [...base.days].sort((a, b) => a.date.localeCompare(b.date));
+  const deltaFor = (row: MovementRow) => {
+    if (["RECEIPT", "INTERNAL_TRANSFER_IN", "RETURN_TO_STORE", "ADJUSTMENT_IN"].includes(row.type)) return row.quantity;
+    if (["INTERNAL_TRANSFER_OUT", "CONSUMPTION", "PHARMACY_SALE", "WASTAGE", "EXPIRY", "ADJUSTMENT_OUT"].includes(row.type)) return -row.quantity;
+    return 0;
+  };
+  const days = dates.map((date) => {
+    const source = [...baseDays].reverse().find((day) => day.date <= date) ?? baseDays[0];
+    const byLocation: Record<string, number> = { ...(source?.byLocation ?? {}) };
+    let totalDelta = 0;
+    for (const movement of local) {
+      if (movement.occurredAt.slice(0, 10) > date) continue;
+      const delta = deltaFor(movement);
+      byLocation[movement.locationId] = round1((byLocation[movement.locationId] ?? 0) + delta);
+      totalDelta += delta;
+    }
+    return { date, total: round1(Math.max(0, (source?.total ?? 0) + totalDelta)), byLocation: Object.fromEntries(Object.entries(byLocation).map(([key, value]) => [key, round1(Math.max(0, value))])) };
+  });
+  const receipts = local.filter((row) => row.type === "RECEIPT").map((row) => ({ date: row.occurredAt.slice(0, 10), quantity: row.quantity }));
+  return { ...base, days, receipts: [...base.receipts, ...receipts] };
 }
 
 function previewCurrent(detail: ProductDetail, command: RecordCommand): MovementPreview {
