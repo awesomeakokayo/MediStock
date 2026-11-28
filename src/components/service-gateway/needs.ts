@@ -140,6 +140,12 @@ export const SERVICE_NEEDS: Record<ServiceKey, ServiceNeed> = {
     fields: ["windowDays", "unitOfMeasure", "facilityUsable", "receivedIntoStore", "nextDelivery | null", "locations[] { locationId, locationName, shortName, locationType, usable, movedIn, used, dailyUse | null, state, note? }"],
     usedBy: ["Product floor plan"],
   },
+  "inventory.createLocation": {
+    signature: "inventory.createLocation(facilityId, name, type)",
+    returns: "LocationSummary",
+    fields: ["facilityId", "name", "locationType"],
+    usedBy: ["Settings / Data: facility locations"],
+  },
   "inventory.createProduct": {
     signature: "inventory.createProduct(facilityId, input)",
     returns: "ProductStockRow",
