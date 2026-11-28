@@ -479,6 +479,23 @@ const localRegistry: ServiceRegistry = {
       }
       return rows;
     },
+    createLocation: async (facilityId, name, type) => {
+      const state = await readState();
+      if (!(await facilityExists(facilityId, state))) throw new Error("Choose an available facility.");
+      const trimmedName = name.trim();
+      if (!trimmedName) throw new Error("Enter a location name.");
+      const existing = await getLocations(facilityId, state);
+      if (existing.some((location) => location.name.toLowerCase() === trimmedName.toLowerCase())) {
+        throw new Error("A location with that name already exists in this facility.");
+      }
+      if (type === "CENTRAL_STORE" && existing.some((location) => location.type === "CENTRAL_STORE")) {
+        throw new Error("This facility already has a Central Store.");
+      }
+      const location: LocationSummary = { id: id("location"), facilityId, name: trimmedName, type };
+      state.locations.push(location);
+      await writeState(state);
+      return location;
+    },
     createProduct: async (facilityId, input) => {
       const state = await readState();
       if (!(await facilityExists(facilityId, state))) throw new Error("Choose an available facility.");
