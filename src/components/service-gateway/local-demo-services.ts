@@ -189,6 +189,7 @@ function applyLedger(detail: ProductDetail, movements: MovementRow[]): ProductDe
   for (const row of movements) {
     if (row.type === "RECEIPT") { adjust(row, row.quantity); received += row.quantity; }
     if (row.type === "INTERNAL_TRANSFER_OUT") { adjust(row, -row.quantity); issued += row.quantity; }
+    if (row.type === "RETURN_FROM_DEPARTMENT") adjust(row, -row.quantity);
     if (row.type === "INTERNAL_TRANSFER_IN") adjust(row, row.quantity);
     if (row.type === "CONSUMPTION" || row.type === "PHARMACY_SALE") { adjust(row, -row.quantity); consumed += row.quantity; }
     if (row.type === "RETURN_TO_STORE") { adjust(row, row.quantity); }
@@ -289,7 +290,7 @@ function historyWithLocalMovements(base: StockHistory, movements: MovementRow[])
   const baseDays = [...base.days].sort((a, b) => a.date.localeCompare(b.date));
   const deltaFor = (row: MovementRow) => {
     if (["RECEIPT", "INTERNAL_TRANSFER_IN", "RETURN_TO_STORE", "ADJUSTMENT_IN"].includes(row.type)) return row.quantity;
-    if (["INTERNAL_TRANSFER_OUT", "CONSUMPTION", "PHARMACY_SALE", "WASTAGE", "EXPIRY", "ADJUSTMENT_OUT"].includes(row.type)) return -row.quantity;
+    if (["INTERNAL_TRANSFER_OUT", "RETURN_FROM_DEPARTMENT", "CONSUMPTION", "PHARMACY_SALE", "WASTAGE", "EXPIRY", "ADJUSTMENT_OUT"].includes(row.type)) return -row.quantity;
     return 0;
   };
   const days = dates.map((date) => {
@@ -393,7 +394,7 @@ function toMovementRows(command: RecordCommand, detail: ProductDetail, locations
   if (command.kind === "ISSUE" || command.kind === "RETURN") {
     const batchId = command.batchId;
     const out = {
-      ...base, id: `local:${command.transactionId}:out`, type: "INTERNAL_TRANSFER_OUT" as const,
+      ...base, id: `local:${command.transactionId}:out`, type: (command.kind === "RETURN" ? "RETURN_FROM_DEPARTMENT" : "INTERNAL_TRANSFER_OUT") as const,
       locationId: command.sourceLocationId, locationName: locationName(command.sourceLocationId),
       counterpartLocationName: locationName(command.destinationLocationId), batchId,
       batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber,
