@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, ClipboardList, FlaskConical, PackageCheck, Plus, ShieldCheck, Stethoscope, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, ClipboardList, Download, FlaskConical, PackageCheck, Plus, RotateCcw, ShieldCheck, Stethoscope, TrendingUp, Upload, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
-import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, ProductStockRow, RunwayForecast } from "@/components/service-gateway/contract";
+import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, WorkspaceSetup } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
 import { useServiceAction, useServiceQuery } from "@/components/service-gateway/use-service";
 import { Button } from "@/components/ui/button";
@@ -416,24 +416,114 @@ export function NetworkView() {
 }
 
 export function SettingsView() {
-  const { clock, facility } = useFacility();
+  const { clock, facility, select } = useFacility();
+  const profile = useServiceQuery("workspace.getProfile", []);
+  const createWorkspace = useServiceAction("workspace.create");
+  const exportData = useServiceAction("dataManagement.exportJson");
+  const importData = useServiceAction("dataManagement.importJson");
+  const resetData = useServiceAction("dataManagement.resetDemo");
+  const [form, setForm] = useState<WorkspaceSetup>({ displayName: "", role: "Facility administrator", facilityName: "", facilityType: "HOSPITAL" });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const reportError = (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason));
+  const download = async () => {
+    setError(null); setMessage(null);
+    try {
+      if (!exportData.run) throw new Error("Export is unavailable.");
+      const data = await exportData.run();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `medistock-local-data-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("JSON backup downloaded.");
+    } catch (reason) { reportError(reason); }
+  };
+  const importFile = async (file?: File) => {
+    if (!file) return;
+    setError(null); setMessage(null);
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!importData.run) throw new Error("Import is unavailable.");
+      await importData.run(parsed);
+      setMessage("Backup imported. Local workspace and records have been refreshed.");
+    } catch (reason) { reportError(reason); }
+  };
+  const reset = async () => {
+    if (!window.confirm("Reset MediStock's local demo data? This removes locally created products, movements, equipment and workspace details in this browser. The built-in synthetic starter scenario will remain available.")) return;
+    setError(null); setMessage(null);
+    try {
+      if (!resetData.run) throw new Error("Reset is unavailable.");
+      await resetData.run();
+      setForm({ displayName: "", role: "Facility administrator", facilityName: "", facilityType: "HOSPITAL" });
+      setMessage("Local data reset. The built-in synthetic starter scenario is ready.");
+    } catch (reason) { reportError(reason); }
+  };
+
   return (
     <>
-      <PageHeader title="Settings / Data" description="Demo configuration and local data management." />
-      <div className="max-w-[760px] space-y-6">
+      <PageHeader title="Settings / Data" description="Set up a local demo workspace, manage browser data and prepare a clean judging scenario." />
+      <div className="max-w-[820px] space-y-6">
+        <Section title="Local workspace profile" description="Create a demo workspace identity without signing in. No password, email verification or authentication is involved.">
+          {profile.status === "ok" && profile.data ? (
+            <div className="flex flex-col gap-3 rounded-md bg-canvas p-4 sm:flex-row sm:items-center">
+              <div className="flex size-10 items-center justify-center rounded-full bg-primary-tint text-primary"><UserRound aria-hidden className="size-5" /></div>
+              <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{profile.data.displayName}</p><p className="text-sm text-ink-2">{profile.data.role} · Local profile only</p></div>
+              <span className="text-xs font-semibold text-success-text">Saved in this browser</span>
+            </div>
+          ) : (
+            <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (event) => {
+              event.preventDefault(); setBusy(true); setError(null); setMessage(null);
+              try {
+                if (!createWorkspace.run) throw new Error("Workspace setup is unavailable.");
+                const created = await createWorkspace.run(form);
+                select(created.facility.id);
+                setMessage(`Workspace “${created.facility.name}” is ready. It has its own empty catalogue and Central Store.`);
+              } catch (reason) { reportError(reason); }
+              finally { setBusy(false); }
+            }}>
+              <label className="grid gap-1 text-sm font-medium text-ink">Your display name<input required className={INPUT} value={form.displayName} onChange={(e) => setForm((v) => ({ ...v, displayName: e.target.value }))} placeholder="e.g. Ada Okafor" /></label>
+              <label className="grid gap-1 text-sm font-medium text-ink">Your role<input required className={INPUT} value={form.role} onChange={(e) => setForm((v) => ({ ...v, role: e.target.value }))} placeholder="e.g. Pharmacy manager" /></label>
+              <label className="grid gap-1 text-sm font-medium text-ink">Facility name<input required className={INPUT} value={form.facilityName} onChange={(e) => setForm((v) => ({ ...v, facilityName: e.target.value }))} placeholder="e.g. Unity Specialist Hospital" /></label>
+              <label className="grid gap-1 text-sm font-medium text-ink">Facility type<select className={INPUT} value={form.facilityType} onChange={(e) => setForm((v) => ({ ...v, facilityType: e.target.value as FacilityType }))}><option value="HOSPITAL">Hospital</option><option value="CLINIC">Clinic</option><option value="PHARMACY">Pharmacy</option><option value="LABORATORY">Laboratory</option><option value="PRIMARY_HEALTH_CENTRE">Primary health centre</option></select></label>
+              <div className="sm:col-span-2"><Button variant="primary" type="submit" disabled={busy}>{busy ? "Creating workspace…" : "Create local workspace"}</Button></div>
+            </form>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-ink-2">This is an on-device demo profile, not an account. Anyone using this browser profile can access its local demo data. It must not be used for real patient or confidential facility information.</p>
+        </Section>
+
         <Section title="Current facility">
           <p className="text-sm font-semibold text-ink">{facility?.name ?? "Loading facility…"}</p>
-          <p className="mt-1 text-sm text-ink-2">The facility selector changes which synthetic scenario is shown in this browser.</p>
+          <p className="mt-1 text-sm text-ink-2">Use the facility selector in the top bar to switch between the seeded example and workspaces you create here.</p>
         </Section>
+
         <Section title="About this data">
-          <p className="inline-flex items-start gap-2 text-sm text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-demo-text" /><span>Everything in MediStock is synthetic demo data for fictional facilities. Changes are stored in this browser only: they are not sent to a server, are not shared between devices, and are lost if you clear this site's data.</span></p>
-          <p className="mt-3 text-sm text-ink-2">The challenge analysis in the repository's analysis package is synthetic too. It motivates the problem; it is not a source of facility stock figures.</p>
+          <p className="inline-flex items-start gap-2 text-sm text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-demo-text" /><span>The Northgate scenario and the challenge research dataset are synthetic. New records you create are saved in this browser's IndexedDB and are not sent to a server, shared with other devices or backed up automatically.</span></p>
+          <p className="mt-3 text-sm text-ink-2">The challenge analysis motivates the problem; it is not a source of facility-level stock figures.</p>
         </Section>
+
         <Section title="Demo date">
-          {clock.status === "ok" ? <p className="text-sm text-ink">{formatDay(clock.data.demoToday, true)} {clock.data.pinned ? "(pinned for the demo)" : "(today)"}</p> : clock.status === "unavailable" ? <UnavailablePanel serviceKey="facilities.getDemoClock" compact /> : <p className="text-sm text-ink-2">Loading…</p>}
+          {clock.status === "ok" ? <p className="text-sm text-ink">{formatDay(clock.data.demoToday, true)} {clock.data.pinned ? "(pinned for the demo scenario)" : "(today)"}</p> : clock.status === "unavailable" ? <UnavailablePanel serviceKey="facilities.getDemoClock" compact /> : <p className="text-sm text-ink-2">Loading…</p>}
         </Section>
-        <Section title="Local persistence">
-          <p className="text-sm text-ink-2">The current frontend stores supported changes in this browser only. Server sync, multi-user permissions and cross-facility exchange are planned for the FastAPI backend phase.</p>
+
+        <Section title="Backup and restore" description="Take a portable copy before the presentation. Imports replace the locally created records in this browser.">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => void download()}><Download aria-hidden className="size-4" />Export JSON</Button>
+            <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-line-strong bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover">
+              <Upload aria-hidden className="size-4" />Import JSON
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            </label>
+            <Button onClick={() => void reset()}><RotateCcw aria-hidden className="size-4" />Reset local demo</Button>
+          </div>
+          {message && <p role="status" className="mt-3 text-sm font-medium text-success-text">{message}</p>}
+          {error && <p role="alert" className="mt-3 text-sm font-medium text-critical-text">{error}</p>}
+        </Section>
+        <Section title="What this demo is not">
+          <p className="text-sm leading-relaxed text-ink-2">There is no real account system, backend API, authentication, multi-user access control or cloud synchronisation in this build. The future FastAPI service will replace the local adapter behind the existing service contract. The local workspace only helps demonstrate the product's operational flows with judges.</p>
         </Section>
       </div>
     </>
