@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, Download, FlaskConical, PackageCheck, Plus, RotateCcw, ShieldCheck, Stethoscope, TrendingUp, Upload, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
-import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, WorkspaceSetup } from "@/components/service-gateway/contract";
+import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, SimulatedMatchStatus, WorkspaceSetup } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
 import { useServiceAction, useServiceQuery } from "@/components/service-gateway/use-service";
 import { Button } from "@/components/ui/button";
@@ -385,10 +386,101 @@ export function EquipmentView() {
 }
 
 export function NetworkView() {
+  const { facilityId } = useFacility();
+  const matches = useServiceQuery("network.listMatches", facilityId ? [facilityId] : null);
+  const updateMatch = useServiceAction("network.updateMatch");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const advance = async (status: SimulatedMatchStatus) => {
+    const match = matches.status === "ok" ? matches.data[0] : null;
+    if (!match || !updateMatch.run) return;
+    setBusy(true); setError(null); setMessage(null);
+    try {
+      await updateMatch.run(match.id, status);
+      setMessage(status === "COMPLETED_SIMULATION" ? "Demo flow completed. No stock was transferred." : "The simulated review status was saved in this browser.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const current = matches.status === "ok" ? matches.data[0] : null;
+  const completed = current?.status === "COMPLETED_SIMULATION";
+  const declined = current?.status === "DECLINED";
+  const steps = [
+    ["PROPOSED", "Match proposed"],
+    ["UNDER_REVIEW", "Both sides review"],
+    ["APPROVED", "Approvals recorded"],
+    ["COMPLETED_SIMULATION", "Receipt simulated"],
+  ] as const;
+  const stepIndex = current ? steps.findIndex(([status]) => status === current.status) : -1;
+
   return (
     <>
-      <PageHeader eyebrow="FACILITY COORDINATION" title="Resource network" description="A controlled way for participating facilities to identify eligible surplus supplies and request stock they need." meta={<StatusBadge state="SIMULATED" label="Workflow concept" />} />
-      <Section title="How a safe resource match works" description="The hackathon demo illustrates the proposed workflow; it does not connect real facilities or execute transfers.">
+      <PageHeader eyebrow="FACILITY COORDINATION" title="Resource network" description="Review a simulated surplus-to-shortage match and walk through the approvals a real inter-facility transfer would require." meta={<StatusBadge state="SIMULATED" label="Synthetic network scenario" />} />
+      <Section title="Example resource match" description="A fictional scenario using compatible catalogue identity and units. This is not a live match between connected hospitals.">
+        {matches.status === "ok" && current ? (
+          <div className="space-y-5">
+            <div className="grid gap-3 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
+              <div className="rounded-md border border-line bg-canvas p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-2">Surplus facility</p>
+                <h3 className="mt-2 font-display text-2xl text-ink">{current.senderFacility}</h3>
+                <p className="mt-1 text-sm text-ink-2">Usable stock: <strong className="text-ink tabular">{current.senderUsableQuantity} {current.unitOfMeasure}</strong></p>
+                <p className="mt-1 text-sm text-ink-2">Modelled surplus: <strong className="text-success-text tabular">{current.senderSurplusQuantity} {current.unitOfMeasure}</strong></p>
+              </div>
+              <div className="flex items-center justify-center py-1 text-primary"><ArrowRight aria-hidden className="size-6 rotate-90 lg:rotate-0" /><span className="sr-only">proposed supply match to</span></div>
+              <div className="rounded-md border border-line bg-canvas p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-2">Receiving facility</p>
+                <h3 className="mt-2 font-display text-2xl text-ink">{current.receiverFacility}</h3>
+                <p className="mt-1 text-sm text-ink-2">Requested quantity: <strong className="text-ink tabular">{current.receiverRequestedQuantity} {current.unitOfMeasure}</strong></p>
+                <p className="mt-1 text-sm text-ink-2">Proposed match: <strong className="text-primary tabular">{current.quantity} {current.unitOfMeasure}</strong></p>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md border border-line p-3"><p className="text-xs text-ink-2">Catalogue identity</p><p className="mt-1 font-semibold text-ink">{current.productName}</p><p className="text-sm text-ink-2">Code {current.productCode} · {current.unitOfMeasure}</p></div>
+              <div className="rounded-md border border-line p-3"><p className="text-xs text-ink-2">Batch / expiry check</p><p className="mt-1 font-semibold text-ink">{current.batchNumber ?? "No batch in scenario"}</p><p className="text-sm text-ink-2">{current.expiryDate ? `Expires ${formatDay(current.expiryDate, true)}` : "Expiry data not represented in this synthetic example"}</p></div>
+            </div>
+            <div className="rounded-md bg-primary-tint p-4">
+              <p className="text-sm font-semibold text-ink">Why this match is suggested</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-2">{current.rationale}</p>
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-ink">Approval path</h3>
+              <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                {steps.map(([status, label], index) => {
+                  const active = !declined && stepIndex >= index;
+                  const done = completed || (!declined && stepIndex > index);
+                  return (
+                    <li key={status} className={`rounded-md border p-3 ${active ? "border-primary bg-primary-tint" : "border-line bg-surface"}`}>
+                      <p className="text-xs font-semibold text-ink-2">0{index + 1}</p>
+                      <p className="mt-1 text-sm font-semibold text-ink">{label}</p>
+                      <p className="mt-1 text-xs text-ink-2">{done ? "Recorded in local demo" : active ? "Current step" : "Not yet reached"}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge state={declined ? "STOCKOUT" : completed ? "SIMULATED" : "ESTIMATE"} label={declined ? "Declined in demo" : completed ? "Completed (simulation)" : current.status === "APPROVED" ? "Approved (simulation)" : current.status === "UNDER_REVIEW" ? "Under review" : "Proposed match"} />
+              {current.status === "PROPOSED" && <Button variant="primary" disabled={busy} onClick={() => void advance("UNDER_REVIEW")}>Start review</Button>}
+              {current.status === "UNDER_REVIEW" && <><Button variant="primary" disabled={busy} onClick={() => void advance("APPROVED")}>Record both approvals</Button><Button disabled={busy} onClick={() => void advance("DECLINED")}>Decline match</Button></>}
+              {current.status === "APPROVED" && <Button variant="primary" disabled={busy} onClick={() => void advance("COMPLETED_SIMULATION")}>Simulate receiving stock</Button>}
+              {(completed || declined) && <Button disabled={busy} onClick={() => window.location.reload()}>Refresh demo state</Button>}
+            </div>
+            {message && <p role="status" className="text-sm font-medium text-success-text">{message}</p>}
+            {error && <p role="alert" className="text-sm font-medium text-critical-text">{error}</p>}
+            <ul className="grid gap-2 border-t border-line pt-3 text-xs leading-relaxed text-ink-2 sm:grid-cols-2">
+              {current.limitations.map((limitation) => <li key={limitation} className="flex items-start gap-2"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success-text" />{limitation}</li>)}
+            </ul>
+          </div>
+        ) : matches.status === "ok" ? (
+          <p className="text-sm text-ink-2">No simulated match is configured for this workspace. Create or select the Northgate starter scenario to explore the network demonstration.</p>
+        ) : matches.status === "unavailable" ? <UnavailablePanel serviceKey="network.listMatches" /> : <p className="text-sm text-ink-2">{matches.status === "error" ? matches.message : "Loading the simulated match…"}</p>}
+      </Section>
+      <Section title="How a safe resource match works" description="The demo workflow is local only. A real exchange requires verified organisations, explicit eligibility checks and bilateral approval." className="mt-6">
         <ol className="grid gap-3 md:grid-cols-5">
           {[
             ["01", "Declare need", "A facility records a shortage, required quantity and date."],
