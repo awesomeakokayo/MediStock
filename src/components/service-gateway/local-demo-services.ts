@@ -83,7 +83,9 @@ async function readState(): Promise<LocalState> {
       request.onsuccess = () => resolve(request.result as LocalState | undefined);
       request.onerror = () => reject(request.error);
     });
-    return value?.schemaVersion === 1 ? value : clone(EMPTY);
+    if (value?.schemaVersion !== 1) return clone(EMPTY);
+    // Shape migration: keep existing browser demo records when optional local modules are added.
+    return { ...clone(EMPTY), ...value, networkMatchStatus: value.networkMatchStatus ?? "PROPOSED" };
   } catch {
     // In-memory fallback keeps the demo usable in restricted/private browser contexts.
     return clone(memoryState);
