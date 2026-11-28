@@ -1850,6 +1850,7 @@ Do not put real patient, confidential facility, supplier or staff data into this
 ## C.3 Implemented interactive workflows
 
 - Create a local product catalogue record and then record its opening receipt.
+- Create facility locations (ward, department, pharmacy, lab or other) so a newly created workspace can demonstrate internal issues, returns and recorded consumption.
 - Record supplier receipts with quantity, batch/lot, expiry, supplier, purchase reference and unit cost.
 - Move stock between locations without changing facility total.
 - Record explicit consumption separately from internal issues.
