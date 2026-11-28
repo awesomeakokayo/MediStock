@@ -393,16 +393,17 @@ function toMovementRows(command: RecordCommand, detail: ProductDetail, locations
   }
   if (command.kind === "ISSUE" || command.kind === "RETURN") {
     const batchId = command.batchId;
-    const out = {
-      ...base, id: `local:${command.transactionId}:out`, type: (command.kind === "RETURN" ? "RETURN_FROM_DEPARTMENT" : "INTERNAL_TRANSFER_OUT") as const,
+    const out: MovementRow = {
+      ...base, id: `local:${command.transactionId}:out`,
+      type: command.kind === "RETURN" ? "RETURN_FROM_DEPARTMENT" : "INTERNAL_TRANSFER_OUT",
       locationId: command.sourceLocationId, locationName: locationName(command.sourceLocationId),
       counterpartLocationName: locationName(command.destinationLocationId), batchId,
       batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber,
       reason: command.kind === "RETURN" ? command.reason : undefined,
     };
-    const incoming = command.kind === "RETURN"
-      ? { ...base, id: `local:${command.transactionId}:return`, type: "RETURN_TO_STORE" as const, locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber, reason: command.reason }
-      : { ...base, id: `local:${command.transactionId}:in`, type: "INTERNAL_TRANSFER_IN" as const, locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber };
+    const incoming: MovementRow = command.kind === "RETURN"
+      ? { ...base, id: `local:${command.transactionId}:return`, type: "RETURN_TO_STORE", locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber, reason: command.reason }
+      : { ...base, id: `local:${command.transactionId}:in`, type: "INTERNAL_TRANSFER_IN", locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber };
     return [out, incoming];
   }
   if (command.kind === "WASTE") {
