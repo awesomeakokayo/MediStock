@@ -58,3 +58,16 @@ The reproducible analysis pipeline is located in [`analysis/run_analysis.py`](./
 - [FastAPI backend implementation plan](./docs/BACKEND_IMPLEMENTATION_GUIDE.md)
 
 The public root route is an editorial product introduction. The workspace is the interactive local-first demo. All facility and challenge-dataset values are synthetic and clearly labelled.
+
+## Running the interactive local demo
+
+```bash
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. The public root route explains the product; choose **Open demo** to enter the workspace.
+
+The prototype uses IndexedDB in the current browser. Users can create a local workspace profile from Settings / Data or the first-run Overview prompt, add products, receive stock, record movements, register equipment and export a JSON backup. It does not provide real authentication, a server API, cloud sync or multi-user access control. The Northgate starter scenario and all example network data are synthetic.
+
+For the current implementation boundary and AI roadmap, read Appendix C in [PRD.md](./PRD.md).
