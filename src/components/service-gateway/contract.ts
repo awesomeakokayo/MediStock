@@ -352,6 +352,7 @@ export interface LocalDataExport {
   movements: MovementRow[];
   equipment: EquipmentAsset[];
   equipmentEvents: EquipmentEvent[];
+  networkMatchStatus?: SimulatedMatchStatus;
 }
 
 /* ---- Commands (Record drawer) ---- */
@@ -454,6 +455,10 @@ export interface MediStockUiServices {
     createAsset(input: EquipmentAssetInput): Promise<EquipmentAsset>;
     updateAsset(assetId: string, patch: Partial<Pick<EquipmentAsset, "locationId" | "condition" | "status" | "maintenanceDueAt" | "notes">>, reason?: string): Promise<EquipmentAsset>;
     recordMaintenance(assetId: string, input: { occurredAt: string; summary: string; nextDueAt?: string; cost?: number }): Promise<EquipmentEvent>;
+  };
+  network: {
+    listMatches(facilityId: string): Promise<SimulatedResourceMatch[]>;
+    updateMatch(matchId: string, status: SimulatedMatchStatus): Promise<SimulatedResourceMatch>;
   };
   dataManagement: {
     exportJson(): Promise<LocalDataExport>;
