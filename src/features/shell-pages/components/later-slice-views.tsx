@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, CalendarClock, CircleAlert, Download, FlaskConical, PackageCheck, Plus, RotateCcw, ShieldCheck, Stethoscope, TrendingUp, Upload, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useFacility } from "@/components/layout/facility-context";
-import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, ProductStockRow, RunwayForecast, SimulatedMatchStatus, StockMovementType, WorkspaceSetup } from "@/components/service-gateway/contract";
+import type { EquipmentAssetInput, EquipmentCondition, EquipmentStatus, FacilityType, LocationType, ProductStockRow, RunwayForecast, SimulatedMatchStatus, StockMovementType, WorkspaceSetup } from "@/components/service-gateway/contract";
 import { UnavailablePanel } from "@/components/service-gateway/unavailable";
 import { useServiceAction, useServiceQuery } from "@/components/service-gateway/use-service";
 import { Button } from "@/components/ui/button";
@@ -329,6 +329,8 @@ export function EquipmentView() {
   const [maintenanceFor, setMaintenanceFor] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [locationName, setLocationName] = useState("");
+  const [locationType, setLocationType] = useState<LocationType>("DEPARTMENT");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<EquipmentAssetInput>({
     facilityId: facilityId ?? "", assetTag: "", name: "", category: "", serialNumber: "",
@@ -565,6 +567,8 @@ export function SettingsView() {
   const exportData = useServiceAction("dataManagement.exportJson");
   const importData = useServiceAction("dataManagement.importJson");
   const resetData = useServiceAction("dataManagement.resetDemo");
+  const createLocation = useServiceAction("inventory.createLocation");
+  const locations = useServiceQuery("inventory.listLocations", facility?.id ? [facility.id] : null);
   const [form, setForm] = useState<WorkspaceSetup>({ displayName: "", role: "Facility administrator", facilityName: "", facilityType: "HOSPITAL" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -642,6 +646,38 @@ export function SettingsView() {
         <Section title="Current facility">
           <p className="text-sm font-semibold text-ink">{facility?.name ?? "Loading facility…"}</p>
           <p className="mt-1 text-sm text-ink-2">Use the facility selector in the top bar to switch between the seeded example and workspaces you create here.</p>
+        </Section>
+
+        <Section title="Facility locations" description="Create the places where stock is stored or used. Add at least one ward, pharmacy or lab to demonstrate internal issues and consumption.">
+          <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]" onSubmit={async (event) => {
+            event.preventDefault(); setError(null); setMessage(null);
+            try {
+              if (!facility?.id || !createLocation.run) throw new Error("Select a facility before adding a location.");
+              await createLocation.run(facility.id, locationName, locationType);
+              setLocationName("");
+              setMessage("Facility location created.");
+            } catch (reason) { reportError(reason); }
+          }}>
+            <label className="grid gap-1 text-sm font-medium text-ink">Location name
+              <input required className={INPUT} value={locationName} onChange={(e) => setLocationName(e.target.value)} placeholder="e.g. Emergency Department" />
+            </label>
+            <label className="grid gap-1 text-sm font-medium text-ink">Location type
+              <select className={INPUT} value={locationType} onChange={(e) => setLocationType(e.target.value as LocationType)}>
+                <option value="WARD">Ward</option><option value="DEPARTMENT">Department</option><option value="PHARMACY">Pharmacy</option><option value="LAB">Laboratory</option><option value="OTHER">Other</option>
+              </select>
+            </label>
+            <div className="flex items-end"><Button variant="primary" type="submit">Add location</Button></div>
+          </form>
+          {locations.status === "ok" ? (
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {locations.data.map((location) => (
+                <li key={location.id} className="flex items-center justify-between gap-2 rounded-sm border border-line bg-canvas px-3 py-2">
+                  <span className="text-sm font-medium text-ink">{location.name}</span>
+                  <span className="text-xs text-ink-2">{location.type.replaceAll("_", " ").toLowerCase()}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-sm text-ink-2">{locations.status === "error" ? locations.message : "Loading facility locations…"}</p>}
         </Section>
 
         <Section title="About this data">
