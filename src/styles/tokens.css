@@ -1,0 +1,101 @@
+/*
+ * MediStock design tokens: PRD v1.2 Appendix A, copied verbatim. This is the only file with raw colour values.
+ * Components use the semantic Tailwind classes mapped in src/app/globals.css.
+ */
+:root {
+  /* Identity (from reference palette) */
+  --cg-ink: #000018;
+  --cg-ivory: #D8F0F0;
+  --cg-cyan: #90E0F0;            /* dark surfaces only */
+  --cg-rose: #9C5460;
+  --cg-rose-soft: #D8A8A8;
+  --cg-caput: #603030;
+  --cg-flesh: #B48478;
+
+  /* Surfaces */
+  --cg-bg: #F3F9F9;
+  --cg-surface: #FFFFFF;
+  --cg-tint: #D8F0F0;            /* selected rows, active filters */
+  --cg-hover: #EAF5F5;
+  --cg-border: #C9DADA;          /* decorative dividers only */
+  --cg-border-strong: #7D93A6;   /* inputs and controls (3:1) */
+
+  /* Text */
+  --cg-text: #000018;
+  --cg-text-secondary: #44586C;
+  --cg-text-on-primary: #FFFFFF;
+
+  /* Primary */
+  --cg-primary: #3A5269;
+  --cg-primary-hover: #2A3D50;
+  --cg-primary-tint: #E4ECF3;
+  --cg-focus: #3A5269;
+  --cg-focus-on-dark: #90E0F0;
+
+  /* Sidebar */
+  --cg-sidebar-bg: #000018;
+  --cg-sidebar-text: #D8F0F0;
+  --cg-sidebar-muted: #A9C2C8;
+  --cg-sidebar-marker: #90E0F0;
+  --cg-sidebar-hover: rgba(216, 240, 240, 0.08);
+
+  /* Status: solid / text / tint */
+  --cg-critical: #C03030;  --cg-critical-text: #901010;  --cg-critical-tint: #F8E4E4;
+  --cg-warning:  #A35F00;  --cg-warning-text:  #7A4A00;  --cg-warning-tint:  #FBEFD6;
+  --cg-success:  #2A6767;  --cg-success-text:  #2A6767;  --cg-success-tint:  #E1F0EE;
+  --cg-info:     #3A5269;  --cg-info-text:     #3A5269;  --cg-info-tint:     #E4ECF3;
+
+  /* Demo indicator (not a status colour) */
+  --cg-demo-bg: #F4E4E4;
+  --cg-demo-text: #603030;
+
+  /* Charts */
+  --cg-chart-1: #607890;
+  --cg-chart-2: #9C5460;
+  --cg-chart-3: #5E9494;
+  --cg-chart-4: #B48478;
+  --cg-chart-5: #603030;
+  --cg-chart-grid: #E2ECEC;
+
+  /* Shape and spacing */
+  --cg-radius-sm: 6px;
+  --cg-radius-md: 8px;
+  --cg-radius-lg: 12px;
+  --cg-space-1: 4px;
+  --cg-space-2: 8px;
+  --cg-space-3: 12px;
+  --cg-space-4: 16px;
+  --cg-space-6: 24px;
+  --cg-space-8: 32px;
+
+  /* Layout */
+  --cg-topbar-h: 64px;
+  --cg-topbar-h-mobile: 56px;
+  --cg-tabbar-h: 64px;
+  --cg-sidebar-w: 248px;
+  --cg-sidebar-w-collapsed: 72px;
+  --cg-drawer-w-tablet: 420px;
+  --cg-drawer-w-desktop: 480px;
+}
+
+/*
+ * Track B aliases. No new colours: each alias points at an Appendix A token, so the three
+ * stock movements keep one identity everywhere (Record drawer, badges, flows, history).
+ * Receive and issue use chart series 1 and 2; consumption uses series 5. Red, amber and
+ * green stay reserved for status (PRD 10.1).
+ */
+:root {
+  --cg-move-receive: var(--cg-chart-1);
+  --cg-move-issue: var(--cg-chart-2);
+  --cg-move-consume: var(--cg-chart-5);
+  /* Text strength for each kind: AA (4.5:1+) on white and on the kind's tint. */
+  --cg-move-receive-text: var(--cg-primary);
+  --cg-move-issue-text: var(--cg-rose);
+  --cg-move-consume-text: var(--cg-caput);
+  --cg-move-receive-tint: color-mix(in oklab, var(--cg-chart-1) 12%, var(--cg-surface));
+  --cg-move-issue-tint: color-mix(in oklab, var(--cg-chart-2) 12%, var(--cg-surface));
+  --cg-move-consume-tint: color-mix(in oklab, var(--cg-chart-5) 10%, var(--cg-surface));
+  --cg-scrim: color-mix(in oklab, var(--cg-ink) 45%, transparent);
+  --cg-shadow-overlay: 0 12px 40px color-mix(in oklab, var(--cg-ink) 22%, transparent);
+  --cg-demo-strip-h: 28px;
+}

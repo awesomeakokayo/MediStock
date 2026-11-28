@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/*
+ * Tailwind theme = PRD Appendix A tokens only. The default palette is switched off so a
+ * component cannot reach for bg-red-500 or similar; every colour class below resolves to a
+ * --cg-* variable. Breakpoints keep Tailwind's sm = 640px (tablet) and lg = 1024px (desktop).
+ */
+@theme {
+  --color-*: initial;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --text-page: 2rem;
+  --text-page--line-height: 1.15;
+  --text-page-sm: 1.5rem;
+  --text-page-sm--line-height: 1.2;
+}
+
+@theme inline {
+  --color-canvas: var(--cg-bg);
+  --color-surface: var(--cg-surface);
+  --color-tint: var(--cg-tint);
+  --color-hover: var(--cg-hover);
+  --color-ink: var(--cg-text);
+  --color-ink-2: var(--cg-text-secondary);
+  --color-on-primary: var(--cg-text-on-primary);
+  --color-line: var(--cg-border);
+  --color-line-strong: var(--cg-border-strong);
+  --color-primary: var(--cg-primary);
+  --color-primary-hover: var(--cg-primary-hover);
+  --color-primary-tint: var(--cg-primary-tint);
+  --color-sidebar: var(--cg-sidebar-bg);
+  --color-sidebar-text: var(--cg-sidebar-text);
+  --color-sidebar-muted: var(--cg-sidebar-muted);
+  --color-sidebar-hover: var(--cg-sidebar-hover);
+  --color-marker: var(--cg-sidebar-marker);
+  --color-critical: var(--cg-critical);
+  --color-critical-text: var(--cg-critical-text);
+  --color-critical-tint: var(--cg-critical-tint);
+  --color-warning: var(--cg-warning);
+  --color-warning-text: var(--cg-warning-text);
+  --color-warning-tint: var(--cg-warning-tint);
+  --color-success: var(--cg-success);
+  --color-success-text: var(--cg-success-text);
+  --color-success-tint: var(--cg-success-tint);
+  --color-info: var(--cg-info);
+  --color-info-text: var(--cg-info-text);
+  --color-info-tint: var(--cg-info-tint);
+  --color-demo-bg: var(--cg-demo-bg);
+  --color-demo-text: var(--cg-demo-text);
+  --color-rose: var(--cg-rose);
+  --color-rose-soft: var(--cg-rose-soft);
+  --color-chart-1: var(--cg-chart-1);
+  --color-chart-2: var(--cg-chart-2);
+  --color-chart-3: var(--cg-chart-3);
+  --color-chart-4: var(--cg-chart-4);
+  --color-chart-5: var(--cg-chart-5);
+  --color-chart-grid: var(--cg-chart-grid);
+  --color-receive: var(--cg-move-receive);
+  --color-receive-ink: var(--cg-move-receive-text);
+  --color-issue-ink: var(--cg-move-issue-text);
+  --color-consume-ink: var(--cg-move-consume-text);
+  --color-receive-tint: var(--cg-move-receive-tint);
+  --color-issue: var(--cg-move-issue);
+  --color-issue-tint: var(--cg-move-issue-tint);
+  --color-consume: var(--cg-move-consume);
+  --color-consume-tint: var(--cg-move-consume-tint);
+  --color-scrim: var(--cg-scrim);
+
+  --radius-sm: var(--cg-radius-sm);
+  --radius-md: var(--cg-radius-md);
+  --radius-lg: var(--cg-radius-lg);
+  --shadow-overlay: var(--cg-shadow-overlay);
+}
+
+@layer base {
+  html {
+    background: var(--cg-bg);
+    color: var(--cg-text);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--cg-bg);
+    color: var(--cg-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  :focus-visible {
+    outline: 2px solid var(--cg-focus);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--cg-focus-on-dark);
+  }
+  /* Inputs are 16px on phones to stop iOS zooming on focus (PRD 10.5). */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
