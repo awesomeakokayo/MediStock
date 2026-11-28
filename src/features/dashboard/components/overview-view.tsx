@@ -55,6 +55,7 @@ export function OverviewView() {
   const today = clock.status === "ok" ? clock.data.demoToday : null;
   const runways = useServiceQuery("overview.listRunways", facilityId ? [facilityId, HORIZON] : null);
   const attention = useServiceQuery("overview.listAttention", facilityId ? [facilityId] : null);
+  const localProfile = useServiceQuery("workspace.getProfile", []);
   const actions = useServiceQuery("overview.listSuggestedActions", facilityId && sel ? [facilityId, sel] : null, "Pick an item.");
   const action = actions.status === "ok" ? actions.data.find((a) => a.id === actionId) ?? null : null;
   const selForecast = runways.status === "ok" ? runways.data.find((r) => r.productId === sel) ?? null : null;
@@ -123,7 +124,17 @@ export function OverviewView() {
   );
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+    <>
+      {localProfile.status === "ok" && !localProfile.data && (
+        <div className="mb-5 flex flex-col gap-2 rounded-md border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold text-ink">Make this demo your own</p>
+            <p className="text-sm text-ink-2">Create a local workspace profile and facility, then enter your own products and stock movements. No sign-in or password required.</p>
+          </div>
+          <Link href="/settings" className="inline-flex min-h-11 shrink-0 items-center gap-2 font-semibold text-primary hover:underline">Create local workspace <ArrowRight aria-hidden className="size-4" /></Link>
+        </div>
+      )}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
       <section className="on-dark min-w-0 rounded-lg bg-sidebar p-4 text-sidebar-text sm:p-6" aria-label="Look ahead">
         <p className="text-sm text-sidebar-muted">Overview{facility ? `, ${facility.name}` : ""}{today ? `, ${formatDay(today, true)}` : ""}</p>
         <h1 className="mt-2 max-w-[24ch] text-[28px] font-semibold leading-[1.1] tracking-tight text-sidebar-text sm:text-[34px]" tabIndex={-1} data-page-title>
@@ -201,7 +212,8 @@ export function OverviewView() {
           {evidence}
         </Drawer>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 
