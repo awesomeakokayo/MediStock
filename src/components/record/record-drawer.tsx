@@ -127,7 +127,7 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     else if (!Number.isFinite(q) || q <= 0) e.quantity = "Enter a quantity greater than 0.";
     if (!form.occurredAt) e.occurredAt = "Enter the date.";
     if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";
-    if ((kind === "ISSUE" || kind === "CONSUMPTION" || kind === "RETURN" || kind === "WASTE" || (kind === "ADJUSTMENT" && form.adjustmentDirection === "OUT")) && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
+    if ((kind === "ISSUE" || kind === "CONSUMPTION" || kind === "RETURN" || kind === "WASTE" || (kind === "ADJUSTMENT")) && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
     if ((kind === "RETURN" || kind === "WASTE" || kind === "ADJUSTMENT") && !form.reason.trim()) e.reason = "Enter a reason for this movement.";
     if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";
     if (kind === "RECEIPT" && form.expiryDate && form.occurredAt && form.expiryDate < form.occurredAt) e.expiryDate = "Expiry date cannot be earlier than the receipt date.";
@@ -403,7 +403,7 @@ function LocationPicker({ label, value, onChange, locations, error, filter }: { 
 }
 
 function BatchPicker({ form, set, product, detailState, error }: { form: FormState; set: (k: keyof FormState) => (e: { target: { value: string } }) => void; product: ProductDetail | null; detailState: string; error?: string }) {
-  const batches = product ? product.batches.filter((b) => b.usableQuantity > 0 && (!form.locationId || b.byLocation.some((l) => l.locationId === form.locationId && l.usableQuantity > 0))) : [];
+  const batches = product ? product.batches.filter((b) => b.usableQuantity > 0 && b.status === "ACTIVE" && b.state !== "EXPIRED" && (!form.locationId || b.byLocation.some((l) => l.locationId === form.locationId && l.usableQuantity > 0))) : [];
   return (
     <Field
       label="Batch"
