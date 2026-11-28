@@ -336,7 +336,8 @@ function toMovementRows(command: RecordCommand, detail: ProductDetail, locations
     const batchId = command.batchNumber?.trim() || undefined;
     return [{
       ...base, id: `local:${command.transactionId}:receipt`, type: "RECEIPT", locationId: command.locationId,
-      locationName: locationName(command.locationId), batchId, batchNumber: batchId, batchExpiryDate: command.expiryDate,\n      supplierName: command.supplierName, purchaseReference: command.purchaseReference, unitCost: command.unitCost,
+      locationName: locationName(command.locationId), batchId, batchNumber: batchId, batchExpiryDate: command.expiryDate,
+      supplierName: command.supplierName, purchaseReference: command.purchaseReference, unitCost: command.unitCost,
     }];
   }
   if (command.kind === "ISSUE") {
