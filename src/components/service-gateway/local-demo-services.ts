@@ -7,12 +7,12 @@
  * read-only baseline data and new transactions are appended as ledger events.
  */
 import type {
-  BatchStock, DemoClock, EquipmentAsset, EquipmentAssetInput, EquipmentEvent, FacilitySummary,
+  AttentionItem, BatchStock, DemoClock, EquipmentAsset, EquipmentAssetInput, EquipmentEvent, FacilitySummary,
   FlowTotals, LocalDataExport, LocalWorkspaceProfile, LocationFlows, LocationSummary, MovementPreview,
   MovementQuery, MovementRow, NewProductInput, ProductDetail, ProductStockRow, RecordCommand,
   RunwayForecast, ServiceRegistry, StockQuery, StockState, WorkspaceSetup,
 } from "./contract";
-import { FACILITY, LOCS, TODAY_ISO } from "./preview/scenario";
+import { FACILITY, TODAY_ISO } from "./preview/scenario";
 import { previewRegistry } from "./preview/preview-services";
 
 const DB_NAME = "medistock-local-demo";
@@ -173,8 +173,11 @@ function applyLedger(detail: ProductDetail, movements: MovementRow[]): ProductDe
         batchLocation.usableQuantity = round1(Math.max(0, batchLocation.usableQuantity + delta));
         batch.usableQuantity = round1(batch.byLocation.reduce((sum, item) => sum + item.usableQuantity, 0));
         batch.onHandQuantity = batch.usableQuantity;
-        batch.state = batch.usableQuantity > 0 ? "OK" : "STOCKOUT";
-        batch.status = batch.usableQuantity > 0 ? "ACTIVE" : "ACTIVE";
+        if (row.batchExpiryDate) batch.expiryDate = row.batchExpiryDate;
+        const expired = !!batch.expiryDate && batch.expiryDate < TODAY_ISO;
+        const expiring = !!batch.expiryDate && batch.expiryDate >= TODAY_ISO && Date.parse(`${batch.expiryDate}T00:00:00Z`) - Date.parse(`${TODAY_ISO}T00:00:00Z`) <= 30 * 86_400_000;
+        batch.state = expired ? "EXPIRED" : batch.usableQuantity <= 0 ? "STOCKOUT" : expiring ? "EXPIRING" : "OK";
+        batch.status = expired ? "EXPIRED" : "ACTIVE";
       }
     }
   };
@@ -257,8 +260,7 @@ async function stockFor(facilityId: string, query: StockQuery | undefined, state
   const search = query?.search?.trim().toLowerCase();
   return adjusted.filter((row) =>
     (!search || `${row.name} ${row.localCode} ${row.category}`.toLowerCase().includes(search)) &&
-    (!query?.states?.length || query.states.includes(row.state)) &&
-    (!query?.locationId || (state.movements.some((movement) => movement.productId === row.productId && movement.locationId === query.locationId) || row.productId.startsWith("custom:") || true) && (detailFor(facilityId, row.productId, state) as unknown as ProductDetail | null)),
+    (!query?.states?.length || query.states.includes(row.state)),
   );
 }
 
@@ -493,15 +495,10 @@ const localRegistry: ServiceRegistry = {
     listAttention: async (facilityId) => {
       const state = await readState();
       const rows = await stockFor(facilityId, undefined, state);
-      const items = [];
+      const items: AttentionItem[] = [];
       for (const row of rows) {
         if (row.state === "LOW" || row.state === "STOCKOUT") items.push({ id: `local-risk:${row.productId}`, kind: "STOCKOUT_RISK" as const, state: row.state, productId: row.productId, title: `${row.name} needs a stock review`, detail: `${row.usableQuantity} ${row.unitOfMeasure} usable against a reorder point of ${row.reorderPoint ?? 0}.` });
         if (row.state === "EXPIRING" || row.state === "EXPIRED") items.push({ id: `local-expiry:${row.productId}`, kind: "EXPIRY_RISK" as const, state: row.state, productId: row.productId, title: `${row.name} has expiry exposure`, detail: row.nextExpiry ? `Next expiry: ${row.nextExpiry.expiryDate}, batch ${row.nextExpiry.batchNumber ?? row.nextExpiry.batchId}.` : "Review batch expiry dates.");
-      }
-      if (facilityId === FACILITY.id) {
-        const seeded = await previewRegistry.overview!.listAttention!(facilityId);
-        const currentIds = new Set(items.map((item) => item.productId));
-        for (const item of seeded) if (!currentIds.has(item.productId) && !items.some((existing) => existing.id === item.id)) items.push(item);
       }
       return items;
     },
