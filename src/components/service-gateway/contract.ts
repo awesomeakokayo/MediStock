@@ -320,6 +320,27 @@ export interface EquipmentEvent {
   reason?: string;
 }
 
+export type SimulatedMatchStatus = "PROPOSED" | "UNDER_REVIEW" | "APPROVED" | "DECLINED" | "COMPLETED_SIMULATION";
+
+export interface SimulatedResourceMatch {
+  id: string;
+  productName: string;
+  productCode: string;
+  unitOfMeasure: string;
+  quantity: number;
+  senderFacility: string;
+  receiverFacility: string;
+  senderUsableQuantity: number;
+  senderSurplusQuantity: number;
+  receiverRequestedQuantity: number;
+  batchNumber?: string;
+  expiryDate?: string;
+  rationale: string;
+  limitations: string[];
+  status: SimulatedMatchStatus;
+  updatedAt?: string;
+}
+
 export interface LocalDataExport {
   schemaVersion: 1;
   exportedAt: string;
