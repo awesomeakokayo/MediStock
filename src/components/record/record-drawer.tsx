@@ -119,8 +119,8 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     if (!form.quantity) e.quantity = "Enter the quantity.";
     else if (!Number.isFinite(q) || q <= 0) e.quantity = "Enter a quantity greater than 0.";
     if (!form.occurredAt) e.occurredAt = "Enter the date.";
-    if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";
-    if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";
+    if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";\n    if ((kind === "ISSUE" || kind === "CONSUMPTION") && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
+    if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";\n    if (kind === "RECEIPT" && form.expiryDate && form.occurredAt && form.expiryDate < form.occurredAt) e.expiryDate = "Expiry date cannot be earlier than the receipt date.";
     if (form.unitCost && !(Number(form.unitCost) >= 0)) e.unitCost = "Enter a unit cost of 0 or more, or leave it empty.";
     return e;
   }
@@ -246,7 +246,7 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
                 <LocationPicker label="Issue from" value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
                 <LocationPicker label="To department" value={form.destinationId} onChange={set("destinationId")} locations={locations} error={errors.destinationId} filter={(t) => t === "WARD" || t === "DEPARTMENT" || t === "PHARMACY" || t === "LAB"} />
               </div>
-              <BatchPicker form={form} set={set} product={product} detailState={detail.status} />
+              <BatchPicker form={form} set={set} product={product} detailState={detail.status} error={errors.batchId} />
               <div className="grid gap-4 lg:grid-cols-2">
                 <QuantityField value={form.quantity} onChange={set("quantity")} unit={product?.product.unitOfMeasure} error={errors.quantity} usable={usableAt(product, form.batchId, form.locationId)} />
                 <Field label="Issued on" required error={errors.occurredAt}>
@@ -375,7 +375,7 @@ function LocationPicker({ label, value, onChange, locations, error, filter }: { 
   );
 }
 
-function BatchPicker({ form, set, product, detailState }: { form: FormState; set: (k: keyof FormState) => (e: { target: { value: string } }) => void; product: ProductDetail | null; detailState: string }) {
+function BatchPicker({ form, set, product, detailState, error }: { form: FormState; set: (k: keyof FormState) => (e: { target: { value: string } }) => void; product: ProductDetail | null; detailState: string; error?: string }) {
   const batches = product ? product.batches.filter((b) => b.usableQuantity > 0 && (!form.locationId || b.byLocation.some((l) => l.locationId === form.locationId && l.usableQuantity > 0))) : [];
   return (
     <Field
