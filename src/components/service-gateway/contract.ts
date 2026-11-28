@@ -335,7 +335,7 @@ export interface LocalDataExport {
 
 /* ---- Commands (Record drawer) ---- */
 
-export type RecordKind = "RECEIPT" | "ISSUE" | "CONSUMPTION";
+export type RecordKind = "RECEIPT" | "ISSUE" | "CONSUMPTION" | "RETURN" | "WASTE" | "ADJUSTMENT";
 
 interface RecordCommandBase {
   transactionId: string; // generated when the drawer opens (double-submit guard, PRD 14.2.1)
@@ -370,7 +370,30 @@ export interface ConsumeCommand extends RecordCommandBase {
   serviceCategoryId?: string;
 }
 
-export type RecordCommand = ReceiveCommand | IssueCommand | ConsumeCommand;
+export interface ReturnCommand extends RecordCommandBase {
+  kind: "RETURN";
+  batchId?: string;
+  sourceLocationId: string;
+  destinationLocationId: string;
+  reason: string;
+}
+
+export interface WasteCommand extends RecordCommandBase {
+  kind: "WASTE";
+  batchId?: string;
+  locationId: string;
+  reason: string;
+}
+
+export interface AdjustmentCommand extends RecordCommandBase {
+  kind: "ADJUSTMENT";
+  locationId: string;
+  direction: "IN" | "OUT";
+  batchId?: string;
+  reason: string;
+}
+
+export type RecordCommand = ReceiveCommand | IssueCommand | ConsumeCommand | ReturnCommand | WasteCommand | AdjustmentCommand;
 
 export interface MovementPreview {
   valid: boolean;
