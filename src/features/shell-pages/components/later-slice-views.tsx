@@ -464,11 +464,11 @@ export function NetworkView() {
               </ol>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge state={declined ? "STOCKOUT" : completed ? "SIMULATED" : "ESTIMATE"} label={declined ? "Declined in demo" : completed ? "Completed (simulation)" : current.status === "APPROVED" ? "Approved (simulation)" : current.status === "UNDER_REVIEW" ? "Under review" : "Proposed match"} />
+              {declined ? <span className="text-sm font-semibold text-critical-text">Declined in demo</span> : <StatusBadge state={completed || current.status === "APPROVED" ? "SIMULATED" : "ESTIMATE"} label={completed ? "Completed (simulation)" : current.status === "APPROVED" ? "Approved (simulation)" : current.status === "UNDER_REVIEW" ? "Under review" : "Proposed match"} />}
               {current.status === "PROPOSED" && <Button variant="primary" disabled={busy} onClick={() => void advance("UNDER_REVIEW")}>Start review</Button>}
               {current.status === "UNDER_REVIEW" && <><Button variant="primary" disabled={busy} onClick={() => void advance("APPROVED")}>Record both approvals</Button><Button disabled={busy} onClick={() => void advance("DECLINED")}>Decline match</Button></>}
               {current.status === "APPROVED" && <Button variant="primary" disabled={busy} onClick={() => void advance("COMPLETED_SIMULATION")}>Simulate receiving stock</Button>}
-              {(completed || declined) && <Button disabled={busy} onClick={() => window.location.reload()}>Refresh demo state</Button>}
+              
             </div>
             {message && <p role="status" className="text-sm font-medium text-success-text">{message}</p>}
             {error && <p role="alert" className="text-sm font-medium text-critical-text">{error}</p>}
