@@ -8,7 +8,7 @@
  */
 import type {
   AttentionItem, BatchStock, DemoClock, EquipmentAsset, EquipmentAssetInput, EquipmentEvent, FacilitySummary,
-  FlowTotals, LocalDataExport, LocalWorkspaceProfile, LocationFlows, LocationSummary, MovementPreview,
+  LocalDataExport, LocalWorkspaceProfile, LocationFlows, LocationSummary, MovementPreview,
   MovementQuery, MovementRow, NewProductInput, ProductDetail, ProductStockRow, RecordCommand,
   RunwayForecast, ServiceRegistry, StockQuery, StockState, WorkspaceSetup,
 } from "./contract";
