@@ -241,6 +241,94 @@ export interface ServiceCategoryOption {
   label: string;
 }
 
+/* ---- Local-first workspace and equipment ---- */
+
+export interface LocalWorkspaceProfile {
+  id: string;
+  displayName: string;
+  role: string;
+  createdAt: string;
+  facilityId: string;
+}
+
+export interface WorkspaceSetup {
+  displayName: string;
+  role: string;
+  facilityName: string;
+  facilityType: FacilityType;
+}
+
+export interface NewProductInput {
+  name: string;
+  localCode: string;
+  category: string;
+  productType: ProductType;
+  unitOfMeasure: string;
+  reorderPoint: number;
+  requiresBatch: boolean;
+  requiresExpiry: boolean;
+}
+
+export type EquipmentCondition = "GOOD" | "NEEDS_REPAIR" | "DAMAGED" | "OUT_OF_SERVICE";
+export type EquipmentStatus = "AVAILABLE" | "IN_USE" | "MAINTENANCE" | "RETIRED";
+
+export interface EquipmentAsset {
+  id: string;
+  facilityId: string;
+  assetTag: string;
+  name: string;
+  category: string;
+  serialNumber?: string;
+  manufacturer?: string;
+  model?: string;
+  locationId: string;
+  condition: EquipmentCondition;
+  status: EquipmentStatus;
+  acquiredAt: string;
+  maintenanceDueAt?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface EquipmentAssetInput {
+  facilityId: string;
+  assetTag: string;
+  name: string;
+  category: string;
+  serialNumber?: string;
+  manufacturer?: string;
+  model?: string;
+  locationId: string;
+  condition: EquipmentCondition;
+  status: EquipmentStatus;
+  acquiredAt: string;
+  maintenanceDueAt?: string;
+  notes?: string;
+}
+
+export interface EquipmentEvent {
+  id: string;
+  assetId: string;
+  facilityId: string;
+  eventType: "REGISTERED" | "ASSIGNED" | "CONDITION_CHANGED" | "MAINTENANCE" | "STATUS_CHANGED";
+  occurredAt: string;
+  summary: string;
+  reason?: string;
+}
+
+export interface LocalDataExport {
+  schemaVersion: 1;
+  exportedAt: string;
+  product: "MediStock";
+  profile: LocalWorkspaceProfile | null;
+  facilities: FacilitySummary[];
+  locations: LocationSummary[];
+  products: NewProductInput[];
+  movements: MovementRow[];
+  equipment: EquipmentAsset[];
+  equipmentEvents: EquipmentEvent[];
+}
+
 /* ---- Commands (Record drawer) ---- */
 
 export type RecordKind = "RECEIPT" | "ISSUE" | "CONSUMPTION";
@@ -308,6 +396,22 @@ export interface MediStockUiServices {
     listFacilities(): Promise<FacilitySummary[]>;
     getDemoClock(): Promise<DemoClock>;
   };
+  workspace: {
+    getProfile(): Promise<LocalWorkspaceProfile | null>;
+    create(input: WorkspaceSetup): Promise<{ profile: LocalWorkspaceProfile; facility: FacilitySummary }>;
+  };
+  equipment: {
+    listAssets(facilityId: string): Promise<EquipmentAsset[]>;
+    listEvents(facilityId: string): Promise<EquipmentEvent[]>;
+    createAsset(input: EquipmentAssetInput): Promise<EquipmentAsset>;
+    updateAsset(assetId: string, patch: Partial<Pick<EquipmentAsset, "locationId" | "condition" | "status" | "maintenanceDueAt" | "notes">>, reason?: string): Promise<EquipmentAsset>;
+    recordMaintenance(assetId: string, input: { occurredAt: string; summary: string; nextDueAt?: string; cost?: number }): Promise<EquipmentEvent>;
+  };
+  dataManagement: {
+    exportJson(): Promise<LocalDataExport>;
+    importJson(data: unknown): Promise<void>;
+    resetDemo(): Promise<void>;
+  };
   overview: {
     getOverview(facilityId: string): Promise<OverviewSnapshot>;
     listAttention(facilityId: string): Promise<AttentionItem[]>;
@@ -316,6 +420,7 @@ export interface MediStockUiServices {
   };
   inventory: {
     listStock(facilityId: string, query?: StockQuery): Promise<ProductStockRow[]>;
+    createProduct(facilityId: string, input: NewProductInput): Promise<ProductStockRow>;
     getProductDetail(facilityId: string, productId: string): Promise<ProductDetail | null>;
     listLocations(facilityId: string): Promise<LocationSummary[]>;
     listMovements(facilityId: string, query?: MovementQuery): Promise<MovementRow[]>;
