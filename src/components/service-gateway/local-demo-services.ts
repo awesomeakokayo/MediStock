@@ -502,8 +502,14 @@ const localRegistry: ServiceRegistry = {
     },
     listServiceCategories: async (facilityId) => facilityId === FACILITY.id ? previewRegistry.inventory!.listServiceCategories!(facilityId) : [],
     getStockHistory: async (facilityId, productId, days) => {
-      if (facilityId === FACILITY.id) return previewRegistry.inventory!.getStockHistory!(facilityId, productId, days);
-      return { unitOfMeasure: (await detailFor(facilityId, productId, await readState()))?.product.unitOfMeasure ?? "", days: [], receipts: [] };
+      const state = await readState();
+      const detail = await detailFor(facilityId, productId, state);
+      if (!detail) return { unitOfMeasure: "", days: [], receipts: [] };
+      const base = facilityId === FACILITY.id
+        ? await previewRegistry.inventory!.getStockHistory!(facilityId, productId, days)
+        : { unitOfMeasure: detail.product.unitOfMeasure, days: [], receipts: [] };
+      const local = state.movements.filter((row) => row.productId === productId && row.id.startsWith("local:"));
+      return historyWithLocalMovements(base, local);
     },
     getUsageTrend: async (facilityId, productId, weeks) => {
       const state = await readState();
@@ -526,7 +532,6 @@ const localRegistry: ServiceRegistry = {
     getLocationFlows: async (facilityId, productId, windowDays): Promise<LocationFlows> => {
       const state = await readState();
       const detail = await detailFor(facilityId, productId, state);
-      const locations = await getLocations(facilityId, state);
       if (!detail) throw new Error("Product not found in this facility.");
       const base = facilityId === FACILITY.id ? await previewRegistry.inventory!.getLocationFlows!(facilityId, productId, windowDays) : null;
       const movementRows = state.movements.filter((row) => row.id.startsWith("local:") && row.productId === productId);
@@ -536,7 +541,7 @@ const localRegistry: ServiceRegistry = {
         nextDelivery: base?.nextDelivery ?? null,
         locations: detail.locations.map((location) => {
           const source = base?.locations.find((item) => item.locationId === location.locationId);
-          const movedIn = movementRows.filter((row) => row.locationId === location.locationId && row.type === "INTERNAL_TRANSFER_IN").reduce((sum, row) => sum + row.quantity, 0);
+          const movedIn = movementRows.filter((row) => row.locationId === location.locationId && (row.type === "INTERNAL_TRANSFER_IN" || row.type === "RETURN_TO_STORE")).reduce((sum, row) => sum + row.quantity, 0);
           const used = movementRows.filter((row) => row.locationId === location.locationId && ["CONSUMPTION", "PHARMACY_SALE"].includes(row.type)).reduce((sum, row) => sum + row.quantity, 0);
           return {
             locationId: location.locationId, locationName: location.locationName, shortName: source?.shortName ?? location.locationName,
@@ -610,7 +615,6 @@ const localRegistry: ServiceRegistry = {
       const state = await readState();
       const detail = await detailFor(command.facilityId, command.productId, state);
       if (!detail) return { valid: false, problems: [{ field: "productId", message: "Choose a product from this facility." }], locations: [], impacts: [], facilityUsableBefore: 0, facilityUsableAfter: 0, runsOutOnBefore: null, runsOutOnAfter: null };
-      const locations = await getLocations(command.facilityId, state);
       return previewCurrent(detail, command);
     },
     recordMovement: async (command) => {
