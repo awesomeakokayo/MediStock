@@ -62,6 +62,8 @@ interface FormState {
   purchaseReference: string;
   unitCost: string;
   serviceCategoryId: string;
+  reason: string;
+  adjustmentDirection: "IN" | "OUT";
 }
 
 type Errors = Partial<Record<keyof FormState, string>>;
@@ -87,6 +89,8 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     purchaseReference: "",
     unitCost: "",
     serviceCategoryId: "",
+    reason: "",
+    adjustmentDirection: "OUT",
   });
   const formRef = useRef<HTMLFormElement>(null);
   const set = (k: keyof FormState) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -102,6 +106,9 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     const base = { transactionId, facilityId, productId: form.productId, quantity: Number(form.quantity), unitOfMeasure: product?.product.unitOfMeasure ?? "", occurredAt: form.occurredAt };
     if (kind === "RECEIPT") return { ...base, kind, locationId: form.locationId, batchNumber: form.batchNumber || undefined, expiryDate: form.expiryDate || undefined, supplierName: form.supplierName || undefined, purchaseReference: form.purchaseReference || undefined, unitCost: form.unitCost ? Number(form.unitCost) : undefined };
     if (kind === "ISSUE") return { ...base, kind, batchId: form.batchId || undefined, sourceLocationId: form.locationId, destinationLocationId: form.destinationId };
+    if (kind === "RETURN") return { ...base, kind, batchId: form.batchId || undefined, sourceLocationId: form.locationId, destinationLocationId: form.destinationId, reason: form.reason };
+    if (kind === "WASTE") return { ...base, kind, batchId: form.batchId || undefined, locationId: form.locationId, reason: form.reason };
+    if (kind === "ADJUSTMENT") return { ...base, kind, batchId: form.batchId || undefined, locationId: form.locationId, direction: form.adjustmentDirection, reason: form.reason };
     return { ...base, kind, batchId: form.batchId || undefined, locationId: form.locationId, serviceCategoryId: form.serviceCategoryId || undefined };
   }, [facilityId, transactionId, form, kind, product]);
 
@@ -109,9 +116,9 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     const e: Errors = {};
     const listGone = stock.status === "unavailable" && !form.productId;
     if (!form.productId) e.productId = listGone ? "Choose a product. The product list isn't connected yet, so open Record from a product page or wait for inventory.listStock." : "Choose a product.";
-    const locLabel = kind === "RECEIPT" ? "receiving store" : kind === "ISSUE" ? "location to issue from" : "department that holds the stock";
+    const locLabel = kind === "RECEIPT" ? "receiving store" : kind === "ISSUE" || kind === "RETURN" ? "location to move from" : kind === "WASTE" ? "location holding the wasted stock" : kind === "ADJUSTMENT" ? "location being counted" : "department that holds the stock";
     if (!form.locationId) e.locationId = `Choose the ${locLabel}.${locations.status === "unavailable" ? " Locations aren't connected yet (inventory.listLocations)." : ""}`;
-    if (kind === "ISSUE") {
+    if (kind === "ISSUE" || kind === "RETURN") {
       if (!form.destinationId) e.destinationId = `Choose the department receiving the stock.${locations.status === "unavailable" ? " Locations aren't connected yet (inventory.listLocations)." : ""}`;
       else if (form.destinationId === form.locationId) e.destinationId = "Choose a destination different from the source.";
     }
@@ -120,7 +127,8 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     else if (!Number.isFinite(q) || q <= 0) e.quantity = "Enter a quantity greater than 0.";
     if (!form.occurredAt) e.occurredAt = "Enter the date.";
     if (kind === "RECEIPT" && product?.product.requiresBatch && !form.batchNumber.trim()) e.batchNumber = "This product is batch tracked. Enter the batch or lot number from the pack.";
-    if ((kind === "ISSUE" || kind === "CONSUMPTION") && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
+    if ((kind === "ISSUE" || kind === "CONSUMPTION" || kind === "RETURN" || kind === "WASTE" || (kind === "ADJUSTMENT" && form.adjustmentDirection === "OUT")) && product?.product.requiresBatch && !form.batchId) e.batchId = "Choose the batch or lot being used.";
+    if ((kind === "RETURN" || kind === "WASTE" || kind === "ADJUSTMENT") && !form.reason.trim()) e.reason = "Enter a reason for this movement.";
     if (kind === "RECEIPT" && product?.product.requiresExpiry && !form.expiryDate) e.expiryDate = "This product needs an expiry date. Enter it from the pack.";
     if (kind === "RECEIPT" && form.expiryDate && form.occurredAt && form.expiryDate < form.occurredAt) e.expiryDate = "Expiry date cannot be earlier than the receipt date.";
     if (form.unitCost && !(Number(form.unitCost) >= 0)) e.unitCost = "Enter a unit cost of 0 or more, or leave it empty.";
@@ -138,7 +146,7 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
     setStep("review");
   }
 
-  const kinds: RecordKind[] = ["RECEIPT", "ISSUE", "CONSUMPTION"];
+  const kinds: RecordKind[] = ["RECEIPT", "ISSUE", "CONSUMPTION", "RETURN", "WASTE", "ADJUSTMENT"];
 
   return (
     <Drawer
@@ -173,13 +181,13 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
             <div
               role="radiogroup"
               aria-label="Movement type"
-              className="grid grid-cols-3 gap-2"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
               onKeyDown={(e) => {
                 const i = kinds.indexOf(kind);
-                const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? 2 : 0;
+                const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? kinds.length - 1 : 0;
                 if (!step) return;
                 e.preventDefault();
-                const next = kinds[(i + step) % 3];
+                const next = kinds[(i + step) % kinds.length];
                 switchKind(next);
                 e.currentTarget.querySelector<HTMLElement>(`[data-kind="${next}"]`)?.focus();
               }}
@@ -211,10 +219,6 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
             <p className={`mt-2 rounded-sm border-l-4 px-3 py-2 text-sm ${meta.border} ${meta.tint}`}>
               <span className="font-semibold text-ink">{meta.plain}</span> <span className="text-ink-2">{meta.effect}</span>
             </p>
-            <details className="mt-2 text-sm text-ink-2">
-              <summary className="cursor-pointer font-medium text-primary">Return, wastage, expiry or count adjustment</summary>
-              <p className="mt-1">These movement types share this drawer and arrive in a later slice. They will each need a reason and a confirmation (PRD 7.4).</p>
-            </details>
           </fieldset>
 
           <ProductPicker form={form} set={set} stock={stock} error={errors.productId} />
@@ -242,22 +246,43 @@ function RecordDrawer({ params, onClose, onSaved }: { params: RecordContextParam
             </>
           )}
 
-          {kind === "ISSUE" && (
+          {(kind === "ISSUE" || kind === "RETURN") && (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <LocationPicker label="Issue from" value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
-                <LocationPicker label="To department" value={form.destinationId} onChange={set("destinationId")} locations={locations} error={errors.destinationId} filter={(t) => t === "WARD" || t === "DEPARTMENT" || t === "PHARMACY" || t === "LAB"} />
+                <LocationPicker label={kind === "RETURN" ? "Return from" : "Issue from"} value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
+                <LocationPicker label={kind === "RETURN" ? "Return to store" : "To department"} value={form.destinationId} onChange={set("destinationId")} locations={locations} error={errors.destinationId} filter={kind === "RETURN" ? (t) => t === "CENTRAL_STORE" : (t) => t === "WARD" || t === "DEPARTMENT" || t === "PHARMACY" || t === "LAB"} />
               </div>
               <BatchPicker form={form} set={set} product={product} detailState={detail.status} error={errors.batchId} />
               <div className="grid gap-4 lg:grid-cols-2">
                 <QuantityField value={form.quantity} onChange={set("quantity")} unit={product?.product.unitOfMeasure} error={errors.quantity} usable={usableAt(product, form.batchId, form.locationId)} />
-                <Field label="Issued on" required error={errors.occurredAt}>
+                <Field label={kind === "RETURN" ? "Returned on" : "Issued on"} required error={errors.occurredAt}>
                   {(p) => <input {...p} type="date" className={INPUT} value={form.occurredAt} onChange={set("occurredAt")} />}
                 </Field>
               </div>
+              {kind === "RETURN" && <Field label="Reason for return" required error={errors.reason}>{(p) => <input {...p} className={INPUT} value={form.reason} onChange={set("reason")} placeholder="e.g. Unused supplies returned from ward" />}</Field>}
             </>
           )}
 
+          {(kind === "WASTE" || kind === "ADJUSTMENT") && (
+            <>
+              <LocationPicker label="Location" value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
+              <BatchPicker form={form} set={set} product={product} detailState={detail.status} error={errors.batchId} />
+              {kind === "ADJUSTMENT" && (
+                <Field label="Adjustment direction" required>
+                  {(p) => <select {...p} className={INPUT} value={form.adjustmentDirection} onChange={(e) => setForm((value) => ({ ...value, adjustmentDirection: e.target.value as "IN" | "OUT" }))}><option value="OUT">Decrease recorded stock</option><option value="IN">Increase recorded stock</option></select>}
+                </Field>
+              )}
+              <div className="grid gap-4 lg:grid-cols-2">
+                <QuantityField value={form.quantity} onChange={set("quantity")} unit={product?.product.unitOfMeasure} error={errors.quantity} usable={kind === "WASTE" || form.adjustmentDirection === "OUT" ? usableAt(product, form.batchId, form.locationId) : undefined} />
+                <Field label={kind === "WASTE" ? "Written off on" : "Counted on"} required error={errors.occurredAt}>
+                  {(p) => <input {...p} type="date" className={INPUT} value={form.occurredAt} onChange={set("occurredAt")} />}
+                </Field>
+              </div>
+              <Field label={kind === "WASTE" ? "Reason for wastage" : "Reason for adjustment"} required error={errors.reason}>
+                {(p) => <textarea {...p} className={INPUT} rows={2} value={form.reason} onChange={(e) => setForm((value) => ({ ...value, reason: e.target.value }))} placeholder={kind === "WASTE" ? "e.g. Damaged packaging or contamination" : "e.g. Physical count variance verified by supervisor"} />}
+              </Field>
+            </>
+          )}
           {kind === "CONSUMPTION" && (
             <>
               <LocationPicker label="Department that used it" value={form.locationId} onChange={set("locationId")} locations={locations} error={errors.locationId} />
@@ -419,8 +444,8 @@ function ReviewSummary({ command, kind, product, form, locations }: { command: R
   const m = MOVEMENT_KINDS[kind];
   const preview = useServiceQuery("movements.previewMovement", command ? [command] : null, "Choose a facility first.");
   const locName = (id: string) => locations.find((l) => l.id === id)?.name ?? product?.locations.find((l) => l.locationId === id)?.locationName ?? `Location ${id}`;
-  const from = kind === "RECEIPT" ? form.supplierName || "Supplier" : locName(form.locationId);
-  const to = kind === "RECEIPT" ? locName(form.locationId) : kind === "ISSUE" ? locName(form.destinationId) : "Patient care";
+  const from = kind === "RECEIPT" ? form.supplierName || "Supplier" : kind === "ADJUSTMENT" ? "Physical count" : locName(form.locationId);
+  const to = kind === "RECEIPT" ? locName(form.locationId) : kind === "ISSUE" || kind === "RETURN" ? locName(form.destinationId) : kind === "WASTE" ? "Write-off" : kind === "ADJUSTMENT" ? "Stock ledger" : "Patient care";
   return (
     <div className="space-y-4">
       <div className={`rounded-md border-2 p-4 ${m.border} ${m.tint}`}>
@@ -498,7 +523,7 @@ function ReviewFooter({ command, kind, onBack, onSaved }: { command: RecordComma
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const blockedByPreview = preview.status === "ok" && !preview.data.valid;
-  const canConfirm = record.available && !!command && !busy && !blockedByPreview;
+  const canConfirm = record.available && !!command && !busy && preview.status === "ok" && preview.data.valid && !blockedByPreview;
   return (
     <div className="flex w-full flex-col gap-2">
       {!record.available && (
