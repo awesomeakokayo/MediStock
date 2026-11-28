@@ -72,7 +72,18 @@ function detail(p: PreviewProduct): ProductDetail {
             byLocation: LOCS.filter((l) => b.byLocation[l.id]).map((l) => ({ locationId: l.id, locationName: l.name, usableQuantity: b.byLocation[l.id] })),
           };
         })
-      : [];
+      : p.requiresBatch
+        ? [{
+            batchId: `${p.id.toUpperCase()}-LOT-01`,
+            batchNumber: `${p.id.toUpperCase()}-LOT-01`,
+            expiryDate: "2027-06-30",
+            status: "ACTIVE" as const,
+            state: "OK" as StockState,
+            usableQuantity: p.onHand,
+            onHandQuantity: p.onHand,
+            byLocation: LOCS.filter((l) => bl[l.id] > 0).map((l) => ({ locationId: l.id, locationName: l.name, usableQuantity: bl[l.id] })),
+          }]
+        : [];
   const flow = p.id === "gloves" ? { windowDays: 28, received: 60, issued: 118, consumed: 130 } : p.id === "gauze" ? { windowDays: 28, received: 120, issued: 38, consumed: 68 } : { windowDays: 28, received: 0, issued: Math.round(p.rate * 28), consumed: Math.round(p.rate * 28) };
   return {
     product: { id: p.id, name: p.name, localCode: p.localCode, category: p.category, productType: p.productType, unitOfMeasure: p.unit, requiresBatch: p.requiresBatch, requiresExpiry: p.requiresBatch, reorderPoint: p.reorderPoint },
