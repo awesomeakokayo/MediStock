@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesCombined, ClipboardList, Network, PackageCheck, ShieldCheck, Waypoints } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesCombined, ClipboardList, PackageCheck, ShieldCheck, Waypoints } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 
 const evidence = [
