@@ -287,26 +287,33 @@ function previewCurrent(detail: ProductDetail, command: RecordCommand): Movement
   };
   let totalAfter = detail.usableQuantity;
   if (!Number.isFinite(quantity) || quantity <= 0) problems.push({ field: "quantity", message: "Enter a quantity greater than zero." });
+  if (detail.product.requiresBatch && command.kind !== "RECEIPT" && !("batchId" in command && command.batchId)) problems.push({ field: "batchId", message: "Choose a batch for this batch-tracked product." });
+  if (["RETURN", "WASTE", "ADJUSTMENT"].includes(command.kind) && "reason" in command && !command.reason.trim()) problems.push({ field: "reason", message: "Enter a reason for this movement." });
+
   if (command.kind === "RECEIPT") {
     const location = detail.locations.find((item) => item.locationId === command.locationId);
     if (!location) problems.push({ field: "locationId", message: "Choose a valid receiving location." });
     addLocation(command.locationId, location?.locationName ?? command.locationId, quantity);
     totalAfter += quantity;
-  } else if (command.kind === "ISSUE") {
-    const source = detail.locations.find((item) => item.locationId === command.sourceLocationId);
-    const destination = detail.locations.find((item) => item.locationId === command.destinationLocationId);
-    if (!source || !destination || source.locationId === destination.locationId) problems.push({ field: "locationId", message: "Choose two different valid locations." });
-    const available = balance(command.sourceLocationId, command.batchId);
-    if (quantity > available) problems.push({ field: "quantity", message: `Only ${available} ${detail.product.unitOfMeasure} usable at ${source?.locationName ?? command.sourceLocationId}.` });
-    addLocation(command.sourceLocationId, source?.locationName ?? command.sourceLocationId, -quantity);
-    addLocation(command.destinationLocationId, destination?.locationName ?? command.destinationLocationId, quantity);
+  } else if (command.kind === "ISSUE" || command.kind === "RETURN") {
+    const sourceId = command.sourceLocationId;
+    const destinationId = command.destinationLocationId;
+    const source = detail.locations.find((item) => item.locationId === sourceId);
+    const destination = detail.locations.find((item) => item.locationId === destinationId);
+    if (!source || !destination || sourceId === destinationId) problems.push({ field: "locationId", message: "Choose two different valid locations." });
+    const available = balance(sourceId, command.batchId);
+    if (quantity > available) problems.push({ field: "quantity", message: `Only ${available} ${detail.product.unitOfMeasure} usable at ${source?.locationName ?? sourceId}.` });
+    addLocation(sourceId, source?.locationName ?? sourceId, -quantity);
+    addLocation(destinationId, destination?.locationName ?? destinationId, quantity);
   } else {
     const location = detail.locations.find((item) => item.locationId === command.locationId);
-    if (!location) problems.push({ field: "locationId", message: "Choose a valid department/location." });
-    const available = balance(command.locationId, command.batchId);
-    if (quantity > available) problems.push({ field: "quantity", message: `Only ${available} ${detail.product.unitOfMeasure} usable at ${location?.locationName ?? command.locationId}.` });
-    addLocation(command.locationId, location?.locationName ?? command.locationId, -quantity);
-    totalAfter -= quantity;
+    if (!location) problems.push({ field: "locationId", message: "Choose a valid location." });
+    const direction = command.kind === "ADJUSTMENT" ? command.direction : "OUT";
+    const available = balance(command.locationId, "batchId" in command ? command.batchId : undefined);
+    if (direction === "OUT" && quantity > available) problems.push({ field: "quantity", message: `Only ${available} ${detail.product.unitOfMeasure} usable at ${location?.locationName ?? command.locationId}.` });
+    const delta = direction === "IN" ? quantity : -quantity;
+    addLocation(command.locationId, location?.locationName ?? command.locationId, delta);
+    totalAfter += delta;
   }
   const beforeCover = detail.runway?.daysOfCover ?? null;
   const afterCover = beforeCover === null ? null : round1(Math.max(0, totalAfter) / Math.max(0.01, detail.runway!.averageDailyConsumption ?? 1));
@@ -340,12 +347,25 @@ function toMovementRows(command: RecordCommand, detail: ProductDetail, locations
       supplierName: command.supplierName, purchaseReference: command.purchaseReference, unitCost: command.unitCost,
     }];
   }
-  if (command.kind === "ISSUE") {
+  if (command.kind === "ISSUE" || command.kind === "RETURN") {
     const batchId = command.batchId;
-    return [
-      { ...base, id: `local:${command.transactionId}:out`, type: "INTERNAL_TRANSFER_OUT", locationId: command.sourceLocationId, locationName: locationName(command.sourceLocationId), counterpartLocationName: locationName(command.destinationLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber },
-      { ...base, id: `local:${command.transactionId}:in`, type: "INTERNAL_TRANSFER_IN", locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber },
-    ];
+    const out = {
+      ...base, id: `local:${command.transactionId}:out`, type: "INTERNAL_TRANSFER_OUT" as const,
+      locationId: command.sourceLocationId, locationName: locationName(command.sourceLocationId),
+      counterpartLocationName: locationName(command.destinationLocationId), batchId,
+      batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber,
+      reason: command.kind === "RETURN" ? command.reason : undefined,
+    };
+    const incoming = command.kind === "RETURN"
+      ? { ...base, id: `local:${command.transactionId}:return`, type: "RETURN_TO_STORE" as const, locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber, reason: command.reason }
+      : { ...base, id: `local:${command.transactionId}:in`, type: "INTERNAL_TRANSFER_IN" as const, locationId: command.destinationLocationId, locationName: locationName(command.destinationLocationId), counterpartLocationName: locationName(command.sourceLocationId), batchId, batchNumber: detail.batches.find((batch) => batch.batchId === batchId)?.batchNumber };
+    return [out, incoming];
+  }
+  if (command.kind === "WASTE") {
+    return [{ ...base, id: `local:${command.transactionId}:waste`, type: "WASTAGE", locationId: command.locationId, locationName: locationName(command.locationId), batchId: command.batchId, batchNumber: detail.batches.find((batch) => batch.batchId === command.batchId)?.batchNumber, reason: command.reason }];
+  }
+  if (command.kind === "ADJUSTMENT") {
+    return [{ ...base, id: `local:${command.transactionId}:adjust`, type: command.direction === "IN" ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT", locationId: command.locationId, locationName: locationName(command.locationId), batchId: command.batchId, batchNumber: detail.batches.find((batch) => batch.batchId === command.batchId)?.batchNumber, reason: command.reason }];
   }
   return [{
     ...base, id: `local:${command.transactionId}:consume`, type: "CONSUMPTION", locationId: command.locationId,
