@@ -20,8 +20,8 @@ export interface RecordContextParams {
   occurredAt?: string;
 }
 
-const KIND_TO_PARAM: Record<RecordKind, string> = { RECEIPT: "receive", ISSUE: "issue", CONSUMPTION: "use" };
-const PARAM_TO_KIND: Record<string, RecordKind> = { receive: "RECEIPT", issue: "ISSUE", use: "CONSUMPTION" };
+const KIND_TO_PARAM: Record<RecordKind, string> = { RECEIPT: "receive", ISSUE: "issue", CONSUMPTION: "use", RETURN: "return", WASTE: "waste", ADJUSTMENT: "adjust" };
+const PARAM_TO_KIND: Record<string, RecordKind> = { receive: "RECEIPT", issue: "ISSUE", use: "CONSUMPTION", return: "RETURN", waste: "WASTE", adjust: "ADJUSTMENT" };
 const RECORD_KEYS = ["record", "product", "batch", "location", "qty", "to", "date"];
 
 export function parseRecordParams(sp: URLSearchParams): RecordContextParams | null {
