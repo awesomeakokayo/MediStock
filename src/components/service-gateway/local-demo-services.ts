@@ -174,13 +174,14 @@ function applyLedger(detail: ProductDetail, movements: MovementRow[]): ProductDe
           batch.byLocation.push(batchLocation);
         }
         batchLocation.usableQuantity = round1(Math.max(0, batchLocation.usableQuantity + delta));
-        batch.usableQuantity = round1(batch.byLocation.reduce((sum, item) => sum + item.usableQuantity, 0));
-        batch.onHandQuantity = batch.usableQuantity;
+        const physicalQuantity = round1(batch.byLocation.reduce((sum, item) => sum + item.usableQuantity, 0));
+        batch.onHandQuantity = physicalQuantity;
         if (row.batchExpiryDate) batch.expiryDate = row.batchExpiryDate;
         const expired = !!batch.expiryDate && batch.expiryDate < TODAY_ISO;
         const expiring = !!batch.expiryDate && batch.expiryDate >= TODAY_ISO && Date.parse(`${batch.expiryDate}T00:00:00Z`) - Date.parse(`${TODAY_ISO}T00:00:00Z`) <= 30 * 86_400_000;
-        batch.state = expired ? "EXPIRED" : batch.usableQuantity <= 0 ? "STOCKOUT" : expiring ? "EXPIRING" : "OK";
+        batch.state = expired ? "EXPIRED" : physicalQuantity <= 0 ? "STOCKOUT" : expiring ? "EXPIRING" : "OK";
         batch.status = expired ? "EXPIRED" : "ACTIVE";
+        batch.usableQuantity = expired ? 0 : physicalQuantity;
       }
     }
   };
@@ -195,8 +196,18 @@ function applyLedger(detail: ProductDetail, movements: MovementRow[]): ProductDe
     if (row.type === "ADJUSTMENT_IN") adjust(row, row.quantity);
   }
   next.batches = [...batchMap.values()].sort((a, b) => (a.expiryDate ?? "9999").localeCompare(b.expiryDate ?? "9999"));
-  next.usableQuantity = round1(next.locations.reduce((sum, location) => sum + location.usableQuantity, 0));
-  next.onHandQuantity = next.usableQuantity;
+  if (next.product.requiresBatch) {
+    next.locations.forEach((location) => {
+      location.usableQuantity = round1(next.batches
+        .filter((batch) => batch.status === "ACTIVE" && batch.state !== "EXPIRED")
+        .reduce((sum, batch) => sum + (batch.byLocation.find((item) => item.locationId === location.locationId)?.usableQuantity ?? 0), 0));
+    });
+    next.usableQuantity = round1(next.locations.reduce((sum, location) => sum + location.usableQuantity, 0));
+    next.onHandQuantity = round1(next.batches.reduce((sum, batch) => sum + batch.onHandQuantity, 0));
+  } else {
+    next.usableQuantity = round1(next.locations.reduce((sum, location) => sum + location.usableQuantity, 0));
+    next.onHandQuantity = next.usableQuantity;
+  }
   next.state = stateFor(next.usableQuantity, next.product.reorderPoint ?? 0, next.batches);
   next.flow = {
     ...next.flow,
@@ -205,7 +216,7 @@ function applyLedger(detail: ProductDetail, movements: MovementRow[]): ProductDe
     consumed: next.flow.consumed + consumed,
   };
   next.locations.forEach((location) => {
-    location.batchCount = next.batches.filter((batch) => batch.byLocation.some((item) => item.locationId === location.locationId && item.usableQuantity > 0)).length;
+    location.batchCount = next.batches.filter((batch) => batch.status === "ACTIVE" && batch.state !== "EXPIRED" && batch.byLocation.some((item) => item.locationId === location.locationId && item.usableQuantity > 0)).length;
   });
   return next;
 }
