@@ -15,7 +15,7 @@ import type {
 import { FACILITY, TODAY_ISO } from "./preview/scenario";
 import { previewRegistry } from "./preview/preview-services";
 
-const DB_NAME = "medistock-local-demo";
+const DEFAULT_DB_NAME = "medistock-local-demo";
 const DB_VERSION = 1;
 const STORE = "snapshots";
 const STATE_KEY = "current";
@@ -43,9 +43,6 @@ const EMPTY: LocalState = {
   schemaVersion: 1, profile: null, facilities: [], locations: [], products: [],
   movements: [], equipment: [], equipmentEvents: [], networkMatchStatus: "PROPOSED",
 };
-let memoryState: LocalState = structuredClone(EMPTY);
-let dbPromise: Promise<IDBDatabase> | null = null;
-
 function clone<T>(value: T): T {
   return structuredClone(value);
 }
@@ -59,56 +56,66 @@ function notifyChanged() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function openDatabase(): Promise<IDBDatabase> {
-  if (typeof window === "undefined" || !("indexedDB" in window)) return Promise.reject(new Error("IndexedDB is unavailable"));
-  if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      const request = window.indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error("Could not open local storage"));
-      request.onblocked = () => reject(new Error("Local storage upgrade is blocked by another open MediStock tab"));
-    });
-  }
-  return dbPromise;
-}
+/**
+ * One local store per IndexedDB database. The baseline app uses DEFAULT_DB_NAME; design studies
+ * create their own store so each theme runs an isolated demo session from the same seed.
+ */
+function createStore(dbName: string) {
+  let memoryState: LocalState = structuredClone(EMPTY);
+  let dbPromise: Promise<IDBDatabase> | null = null;
 
-async function readState(): Promise<LocalState> {
-  try {
-    const db = await openDatabase();
-    const value = await new Promise<LocalState | undefined>((resolve, reject) => {
-      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(STATE_KEY);
-      request.onsuccess = () => resolve(request.result as LocalState | undefined);
-      request.onerror = () => reject(request.error);
-    });
-    if (value?.schemaVersion !== 1) return clone(EMPTY);
-    // Shape migration: keep existing browser demo records when optional local modules are added.
-    return { ...clone(EMPTY), ...value, networkMatchStatus: value.networkMatchStatus ?? "PROPOSED" };
-  } catch {
-    // In-memory fallback keeps the demo usable in restricted/private browser contexts.
-    return clone(memoryState);
+  function openDatabase(): Promise<IDBDatabase> {
+    if (typeof window === "undefined" || !("indexedDB" in window)) return Promise.reject(new Error("IndexedDB is unavailable"));
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        const request = window.indexedDB.open(dbName, DB_VERSION);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error ?? new Error("Could not open local storage"));
+        request.onblocked = () => reject(new Error("Local storage upgrade is blocked by another open medistock tab"));
+      });
+    }
+    return dbPromise;
   }
-}
 
-async function writeState(state: LocalState) {
-  memoryState = clone(state);
-  try {
-    const db = await openDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(state, STATE_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error("Could not save local demo data"));
-      tx.onabort = () => reject(tx.error ?? new Error("Local save was cancelled"));
-    });
-  } catch {
-    if (typeof window !== "undefined" && "indexedDB" in window) {
-      throw new Error("MediStock could not save to this browser. Check that site storage is enabled, then try again.");
+  async function readState(): Promise<LocalState> {
+    try {
+      const db = await openDatabase();
+      const value = await new Promise<LocalState | undefined>((resolve, reject) => {
+        const request = db.transaction(STORE, "readonly").objectStore(STORE).get(STATE_KEY);
+        request.onsuccess = () => resolve(request.result as LocalState | undefined);
+        request.onerror = () => reject(request.error);
+      });
+      if (value?.schemaVersion !== 1) return clone(EMPTY);
+      // Shape migration: keep existing browser demo records when optional local modules are added.
+      return { ...clone(EMPTY), ...value, networkMatchStatus: value.networkMatchStatus ?? "PROPOSED" };
+    } catch {
+      // In-memory fallback keeps the demo usable in restricted/private browser contexts.
+      return clone(memoryState);
     }
   }
-  notifyChanged();
+
+  async function writeState(state: LocalState) {
+    memoryState = clone(state);
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(state, STATE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error("Could not save local demo data"));
+        tx.onabort = () => reject(tx.error ?? new Error("Local save was cancelled"));
+      });
+    } catch {
+      if (typeof window !== "undefined" && "indexedDB" in window) {
+        throw new Error("medistock could not save to this browser. Check that site storage is enabled, then try again.");
+      }
+    }
+    notifyChanged();
+  }
+  return { readState, writeState };
 }
 
 function round1(value: number) { return Math.round(value * 10) / 10; }
@@ -442,11 +449,14 @@ const NETWORK_MATCH: Omit<SimulatedResourceMatch, "status" | "updatedAt"> = {
   limitations: [
     "Both facilities and all quantities are fictional demo records.",
     "The product code and unit are shown as a match; a production exchange must verify product identity, batch, expiry, storage and transport eligibility.",
-    "Neither facility has connected to MediStock. This workflow does not dispatch or transfer stock.",
+    "Neither facility has connected to medistock. This workflow does not dispatch or transfer stock.",
   ],
 };
 
-const localRegistry: ServiceRegistry = {
+/** Builds the browser-local registry over its own IndexedDB database. */
+export function createLocalDemoRegistry(dbName: string = DEFAULT_DB_NAME): ServiceRegistry {
+  const { readState, writeState } = createStore(dbName);
+  const localRegistry: ServiceRegistry = {
   facilities: {
     listFacilities: async () => {
       const state = await readState();
@@ -734,9 +744,9 @@ const localRegistry: ServiceRegistry = {
       return { schemaVersion: 1, exportedAt: new Date().toISOString(), product: "MediStock", profile: state.profile, facilities: state.facilities, locations: state.locations, products: state.products, movements: state.movements, equipment: state.equipment, equipmentEvents: state.equipmentEvents, networkMatchStatus: state.networkMatchStatus };
     },
     importJson: async (raw: unknown) => {
-      if (!raw || typeof raw !== "object") throw new Error("Choose a MediStock JSON export.");
+      if (!raw || typeof raw !== "object") throw new Error("Choose a medistock JSON export.");
       const data = raw as Partial<LocalDataExport>;
-      if (data.schemaVersion !== 1 || data.product !== "MediStock" || !Array.isArray(data.facilities) || !Array.isArray(data.locations) || !Array.isArray(data.products) || !Array.isArray(data.movements) || !Array.isArray(data.equipment) || !Array.isArray(data.equipmentEvents)) throw new Error("This file is not a supported MediStock export (schema version 1).");
+      if (data.schemaVersion !== 1 || data.product !== "MediStock" || !Array.isArray(data.facilities) || !Array.isArray(data.locations) || !Array.isArray(data.products) || !Array.isArray(data.movements) || !Array.isArray(data.equipment) || !Array.isArray(data.equipmentEvents)) throw new Error("This file is not a supported medistock export (schema version 1).");
       const state: LocalState = { schemaVersion: 1, profile: data.profile ?? null, facilities: data.facilities, locations: data.locations, products: data.products, movements: data.movements, equipment: data.equipment, equipmentEvents: data.equipmentEvents, networkMatchStatus: data.networkMatchStatus ?? "PROPOSED" };
       await writeState(state);
     },
@@ -746,4 +756,7 @@ const localRegistry: ServiceRegistry = {
   },
 };
 
-export const localDemoRegistry: ServiceRegistry = localRegistry;
+  return localRegistry;
+}
+
+export const localDemoRegistry: ServiceRegistry = createLocalDemoRegistry();

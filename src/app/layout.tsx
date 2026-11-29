@@ -7,8 +7,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", display: "swap", weight: ["500", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "MediStock", template: "%s | MediStock" },
-  description: "Healthcare supply intelligence: see what is in stock, where it went and what to do before it runs out or expires. Synthetic demo data.",
+  title: { default: "medistock", template: "%s | medistock" },
+  applicationName: "medistock",
+  description: "medistock: healthcare supply intelligence. see what is in stock, where it went and what to do before it runs out or expires. Synthetic demo data.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
