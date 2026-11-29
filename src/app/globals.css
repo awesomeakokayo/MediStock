@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/r3-themes.css";
 
 /*
  * Tailwind theme = PRD Appendix A tokens only. The default palette is switched off so a
@@ -71,6 +72,42 @@
   --radius-md: var(--cg-radius-md);
   --radius-lg: var(--cg-radius-lg);
   --shadow-overlay: var(--cg-shadow-overlay);
+}
+
+/* Round 3 design-study themes: every value lives in src/styles/r3-themes.css. */
+@theme inline {
+  --color-t-bg: var(--t-bg);
+  --color-t-surface: var(--t-surface);
+  --color-t-surface-2: var(--t-surface-2);
+  --color-t-ink: var(--t-ink);
+  --color-t-ink-2: var(--t-ink-2);
+  --color-t-ink-3: var(--t-ink-3);
+  --color-t-line: var(--t-line);
+  --color-t-line-strong: var(--t-line-strong);
+  --color-t-accent: var(--t-accent);
+  --color-t-accent-ink: var(--t-accent-ink);
+  --color-t-accent-tint: var(--t-accent-tint);
+  --color-t-crit: var(--t-crit);
+  --color-t-crit-ink: var(--t-crit-ink);
+  --color-t-crit-tint: var(--t-crit-tint);
+  --color-t-warn: var(--t-warn);
+  --color-t-warn-ink: var(--t-warn-ink);
+  --color-t-warn-tint: var(--t-warn-tint);
+  --color-t-ok: var(--t-ok);
+  --color-t-ok-ink: var(--t-ok-ink);
+  --color-t-ok-tint: var(--t-ok-tint);
+  --color-t-info: var(--t-info);
+  --color-t-info-ink: var(--t-info-ink);
+  --color-t-info-tint: var(--t-info-tint);
+  --color-t-receive: var(--t-receive);
+  --color-t-issue: var(--t-issue);
+  --color-t-consume: var(--t-consume);
+  --color-t-plan: var(--t-plan);
+  --color-t-grid: var(--t-grid);
+  --color-t-scrim: var(--t-scrim);
+  --radius-t: var(--t-radius);
+  --radius-t-lg: var(--t-radius-lg);
+  --shadow-t: var(--t-shadow);
 }
 
 @layer base {

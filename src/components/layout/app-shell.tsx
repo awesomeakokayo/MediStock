@@ -74,7 +74,7 @@ function Wordmark({ dark = false }: { dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark className={`size-7 ${dark ? "text-marker" : "text-primary"}`} />
-      <span className={`font-display text-xl font-semibold tracking-tight ${dark ? "text-sidebar-text" : "text-ink"}`}>MediStock</span>
+      <span className={`font-display text-xl font-semibold tracking-tight ${dark ? "text-sidebar-text" : "text-ink"}`}>medistock</span>
     </span>
   );
 }
@@ -223,7 +223,7 @@ function TopBar() {
   const { openRecord } = useRecord();
   return (
     <header className="sticky top-0 z-30 flex h-(--cg-topbar-h-mobile) items-center gap-2 border-b border-line bg-surface px-4 sm:h-(--cg-topbar-h) sm:gap-3 sm:px-6 lg:px-8">
-      <Link href="/overview" className="shrink-0 sm:hidden" aria-label="MediStock overview">
+      <Link href="/overview" className="shrink-0 sm:hidden" aria-label="medistock overview">
         <LogoMark className="size-7 text-primary" />
       </Link>
       <div className="min-w-0 flex-1 sm:flex-none">

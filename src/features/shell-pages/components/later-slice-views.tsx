@@ -556,7 +556,7 @@ export function NetworkView() {
           {["Exact verified product identity and compatible units", "Usable, non-recalled and non-quarantined batch", "Enough remaining shelf life for transport and use", "Storage and handling requirements can be met", "Sender retains its own minimum safety stock", "Both facilities approve before dispatch"].map((rule) => <li key={rule} className="flex items-start gap-2"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success-text" />{rule}</li>)}
         </ul>
       </Section>
-      <p className="mt-4 text-xs leading-relaxed text-ink-2">MediStock frames this as surplus-supply redistribution and expiry mitigation, not as an emergency ICU-capacity matching tool. The synthetic challenge dataset did not show overloaded regions next to spare-capacity regions during the acute surge.</p>
+      <p className="mt-4 text-xs leading-relaxed text-ink-2">medistock frames this as surplus-supply redistribution and expiry mitigation, not as an emergency ICU-capacity matching tool. The synthetic challenge dataset did not show overloaded regions next to spare-capacity regions during the acute surge.</p>
     </>
   );
 }
@@ -604,7 +604,7 @@ export function SettingsView() {
     } catch (reason) { reportError(reason); }
   };
   const reset = async () => {
-    if (!window.confirm("Reset MediStock's local demo data? This removes locally created products, movements, equipment and workspace details in this browser. The built-in synthetic starter scenario will remain available.")) return;
+    if (!window.confirm("Reset medistock's local demo data? This removes locally created products, movements, equipment and workspace details in this browser. The built-in synthetic starter scenario will remain available.")) return;
     setError(null); setMessage(null);
     try {
       if (!resetData.run) throw new Error("Reset is unavailable.");
@@ -684,7 +684,7 @@ export function SettingsView() {
         </Section>
 
         <Section title="About this data">
-          <p className="inline-flex items-start gap-2 text-sm text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-demo-text" /><span>The Northgate scenario and the challenge research dataset are synthetic. New records you create are saved in this browser's IndexedDB and are not sent to a server, shared with other devices or backed up automatically.</span></p>
+          <p className="inline-flex items-start gap-2 text-sm text-ink-2"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-demo-text" /><span>The Northgate scenario and the challenge research dataset are synthetic. New records you create are saved in this browser&apos;s IndexedDB and are not sent to a server, shared with other devices or backed up automatically.</span></p>
           <p className="mt-3 text-sm text-ink-2">The challenge analysis motivates the problem; it is not a source of facility-level stock figures.</p>
         </Section>
 
@@ -705,7 +705,7 @@ export function SettingsView() {
           {error && <p role="alert" className="mt-3 text-sm font-medium text-critical-text">{error}</p>}
         </Section>
         <Section title="What this demo is not">
-          <p className="text-sm leading-relaxed text-ink-2">There is no real account system, backend API, authentication, multi-user access control or cloud synchronisation in this build. The future FastAPI service will replace the local adapter behind the existing service contract. The local workspace only helps demonstrate the product's operational flows with judges.</p>
+          <p className="text-sm leading-relaxed text-ink-2">There is no real account system, backend API, authentication, multi-user access control or cloud synchronisation in this build. The future FastAPI service will replace the local adapter behind the existing service contract. The local workspace only helps demonstrate the product&apos;s operational flows with judges.</p>
         </Section>
       </div>
     </>
